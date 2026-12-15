@@ -18,7 +18,7 @@ services:
       app:
         condition: service_healthy
     ports:
-      - "443:443"
+      - "${CASE36982_LAN_HOST:?Define CASE36982_LAN_HOST con la IP de la laptop}:443:443"
     environment:
       CASE36982_LAN_HOST: ${CASE36982_LAN_HOST}
     volumes:

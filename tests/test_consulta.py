@@ -176,6 +176,14 @@ class ConsultaTests(unittest.TestCase):
         self.docs[("constancia", "CT-017")] = documento(version=2)
         self.assertFalse(self.cotejar(permiso.referencia).coincide)
 
+    def test_cambio_de_titular_tras_compartir_no_coincide(self):
+        permiso = self.compartir()
+        self.docs[("constancia", "CT-017")] = documento(titular_ref="ALU-018")
+        resultado = self.cotejar(permiso.referencia)
+        self.assertFalse(resultado.coincide)
+        self.assertIsNone(resultado.emisor)
+        self.assertFalse(self.cotejar(permiso.referencia).disponible)
+
     def test_permiso_vencido_o_revocado_no_esta_disponible(self):
         vencido = self.compartir()
         self.reloj.ahora += 300

@@ -1,6 +1,7 @@
 import sqlite3
 import tempfile
 import unittest
+from importlib.resources import files
 from pathlib import Path
 
 from app import create_app
@@ -78,3 +79,27 @@ class BaseTests(unittest.TestCase):
             rows = connection.execute("SELECT resultado, fecha_utc FROM auditoria").fetchall()
             self.assertEqual([row["resultado"] for row in rows], ["denegado"])
             self.assertTrue(rows[0]["fecha_utc"].endswith("Z"))
+
+    def test_migraciones_de_consulta_conservan_datos_y_bitacora_en_version_dos(self):
+        root = files("app").joinpath("sql")
+        connection = sqlite3.connect(self.database)
+        try:
+            with connection:
+                connection.execute((root / "schema.sql").read_text(encoding="utf-8"))
+                connection.execute((root / "auditoria.sql").read_text(encoding="utf-8"))
+                connection.execute("INSERT INTO expedientes VALUES ('EXP-099', 'ALU-099', 'previo')")
+                connection.execute(
+                    "INSERT INTO auditoria (actor_ref, accion, expediente_id, resultado) "
+                    "VALUES ('operador-01', 'registro', 'EXP-099', 'exito')"
+                )
+                connection.execute("PRAGMA user_version = 2")
+        finally:
+            connection.close()
+
+        with self.create_app().app_context():
+            connection = get_db()
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], len(MIGRATIONS))
+            self.assertEqual(connection.execute("SELECT id FROM expedientes").fetchone()[0], "EXP-099")
+            self.assertEqual(connection.execute("SELECT accion FROM auditoria").fetchone()[0], "registro")
+            self.assertEqual(connection.execute("SELECT count(*) FROM consulta_documentos").fetchone()[0], 0)
+            self.assertEqual(connection.execute("SELECT count(*) FROM consulta_permisos").fetchone()[0], 0)

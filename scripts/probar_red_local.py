@@ -60,11 +60,10 @@ def main():
     if args.modo == "laptop":
         base, contexto = "http://127.0.0.1:8080", None
     else:
+        if not args.ca:
+            parser.error("El modo LAN requiere --ca con el certificado raíz de la demo.")
         base = f"https://{args.host}"
         contexto = ssl.create_default_context(cafile=args.ca)
-        if not args.ca:
-            contexto.check_hostname = False
-            contexto.verify_mode = ssl.CERT_NONE
 
     pruebas = []
 
@@ -100,8 +99,7 @@ def main():
             registrar("HTTP sin cifrar no entrega la aplicación", estado != 200, f"puerto 80 -> {estado}")
         except OSError:
             registrar("HTTP sin cifrar no entrega la aplicación", True, "puerto 80 cerrado")
-        if args.ca:
-            registrar("El certificado HTTPS valida con la CA de la demo", True, args.ca)
+        registrar("El certificado HTTPS valida con la CA de la demo", True, args.ca)
     else:
         registrar("La aplicación solo escucha en 127.0.0.1",
                   not any(puerto_abierto(ip, 8080) for ip in _ips_locales()),

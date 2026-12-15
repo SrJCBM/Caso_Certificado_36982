@@ -1,5 +1,5 @@
 # Proxy HTTPS de la demo en LAN. Certificado de una CA local de Caddy:
-# instalar su raíz en el teléfono o aceptar la advertencia y declararlo en la exposición.
+# confiar en su raíz en el dispositivo de prueba durante la demostración.
 {
 	auto_https disable_redirects
 	default_sni {$CASE36982_LAN_HOST}

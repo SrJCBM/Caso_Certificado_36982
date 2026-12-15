@@ -362,7 +362,7 @@ def cotejar(*, referencia, nombre, programa, identificador):
         ).rowcount == 1
         fila = connection.execute(
             """
-            SELECT p.version, d.tipo, d.documento_ref, d.expediente_id
+            SELECT p.version, p.titular_ref, d.tipo, d.documento_ref, d.expediente_id
             FROM consulta_permisos p JOIN consulta_documentos d USING (codigo_publico)
             WHERE p.referencia_sha256 = ?
             """,
@@ -379,6 +379,7 @@ def cotejar(*, referencia, nombre, programa, identificador):
         coincide = (
             _evidencia_suficiente(doc)
             and doc.estado in ESTADOS_COMPARTIBLES
+            and doc.titular_ref == fila["titular_ref"]
             and doc.version == fila["version"]
             and all([
                 _iguales(nombre, doc.nombre_titular),

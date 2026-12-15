@@ -96,20 +96,20 @@ Otros eventos: `flask --app app consulta-demo-estado ALU-DEMO-017 constancia anu
 
 ### 4. Escaneo desde el teléfono
 
-Con `127.0.0.1:8080` el QR solo funciona en la laptop. Para que el teléfono del tercero lo abra se usa el modo LAN del apartado 5.1 del README: un proxy HTTPS (Caddy) publica TCP 443 y la aplicación queda en una red interna de Compose sin puerto publicado.
+Con `127.0.0.1:8080` el QR solo funciona en la laptop. En el modo LAN del apartado 5.1, Caddy publica TCP 443 únicamente en la IP de prueba elegida y la aplicación queda en una red interna de Compose sin puerto publicado.
 
 ```powershell
 ipconfig                                   # anotar la IPv4 de la laptop en la Wi-Fi de prueba
 $env:CASE36982_CONSULTA_DEMO = "1"
 $env:CASE36982_LAN_HOST = "192.168.1.50"   # esa IPv4
 docker compose -f compose.yaml -f compose.lan.yaml up --build --wait
-docker compose exec app flask --app app cargar-demo
-docker compose exec app flask --app app consulta-demo
-docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt .
+docker compose -f compose.yaml -f compose.lan.yaml exec app flask --app app cargar-demo
+docker compose -f compose.yaml -f compose.lan.yaml exec app flask --app app consulta-demo
+docker compose -f compose.yaml -f compose.lan.yaml cp proxy:/data/caddy/pki/authorities/local/root.crt .
 ```
 
 - Los QR apuntan a `https://<IP>/...` porque `compose.lan.yaml` define `CASE36982_URL_BASE`.
-- El certificado lo emite una CA local de Caddy. Para que el teléfono no muestre advertencia, instalar `root.crt` en el teléfono de prueba. Si se acepta la advertencia, declararlo en la exposición. Borrar `root.crt` del equipo al terminar.
+- El certificado lo emite la CA local de Caddy. Instala y habilita su certificado raíz `root.crt` solo en el dispositivo de prueba. Verifica que el navegador confíe en HTTPS antes de usar el QR y retira esa confianza al terminar.
 - Windows puede pedir permiso de firewall para Docker en la red privada la primera vez.
 - Al terminar: `docker compose -f compose.yaml -f compose.lan.yaml down`.
 
