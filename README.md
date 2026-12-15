@@ -26,13 +26,7 @@ No se identificó un tiempo oficial de evaluación de la constancia de Bienestar
 3. Medir por separado el tiempo hasta la constancia, hasta el certificado y hasta el registro. Comparar mediana, percentil 90, viajes por expediente y porcentaje de devoluciones antes y después del piloto. Registrar también intentos de emisión con evidencia inválida.
 4. Usar solo datos ficticios. Mantener una lista de decisiones con responsable, fuente, fecha y estado.
 
-| Integrante | Entregable de análisis | Con quién lo contrasta |
-|---|---|---|
-| 1. Proceso y normativa | Flujo actual y propuesto, plazos y competencias. | 2 verifica la finalidad de cada dato. |
-| 2. Privacidad | Inventario, matriz de permisos y riesgos. | 3 traduce permisos a reglas del servidor. |
-| 3. Arquitectura | Módulos, estados, contratos y concurrencia. | 4 define el contenido que se firma. |
-| 4. Integridad | Firmas, rotación, amenazas MITRE y pruebas de alteración. | 5 comprueba aislamiento de claves y registros. |
-| 5. Redes | Topología, rutas, reglas y pruebas de conectividad. | 1 recorre el trámite completo con los demás. |
+El [plan de desarrollo para cinco personas](#8-plan-de-desarrollo) asigna responsables, dependencias y horarios de integración.
 
 ## 2. Diagramas de flujo
 
@@ -137,38 +131,43 @@ Estimación inicial para discutir, sin mediciones reales. Probabilidad e impacto
 
 Ante un incidente, restringir accesos, preservar evidencia, evaluar daños y escalar al responsable de protección de datos para determinar las notificaciones aplicables. Una matriz preliminar no sustituye una evaluación de impacto cuando sea exigible.
 
-## 4. Arquitectura modular propuesta
+## 4. Arquitectura del prototipo
 
-Comenzar con una aplicación modular y una base transaccional. Las cajas internas representan responsabilidades separadas en el código. Solo los servicios que cruzan una frontera de red necesitan reglas de firewall.
+**Una aplicación web, un proceso y una base local.** Para el 16 de diciembre se propone un monolito modular. La interfaz, los casos de uso y la persistencia se entregan juntos. La consulta del SNIESE y los eventos académicos usan datos ficticios. Las firmas de prueba, la comprobación del TOTP y la caducidad de permisos deben funcionar realmente.
 
 ```mermaid
 flowchart TB
-  UI["Portal y visor"] --> P["Proxy de acceso"]
-  P --> A
-  subgraph APP["Aplicación institucional"]
-    A["Identidad y autorización"] --> B["Expedientes y versiones"]
-    A --> C["Bandeja de revisión"]
-    A --> D["Emisión y vigencia"]
-    A --> E["Retiro y custodia"]
-    A --> Q["Validación de títulos por QR"]
-    A --> T["Segundo factor TOTP"]
-    Q --> F
-    B --> F["Motor de estados y reglas"]
-    C --> F
-    D --> F
-    E --> F
-    F --> G["Adaptador criptográfico"]
-    F --> H["Adaptador académico y de registro"]
-    F --> I["Auditoría y avisos"]
+  UI["Portal del graduado y del personal"] --> API["Controladores y validación de entradas"]
+  V["Consulta de terceros"] --> PUBLIC["Controlador de cotejo sin sesión"]
+  subgraph APP["Aplicación local"]
+    API --> AUTH["Sesión, rol, asignación y TOTP"]
+    AUTH --> EXP["Expediente y dictamen"]
+    AUTH --> DOC["Emisión, vigencia y retiro"]
+    AUTH --> QR["Permisos de consulta"]
+    PUBLIC --> CHECK["Cotejo de un solo uso"]
+    CHECK --> QR
+    QR --> DOC
+    DOC --> EXP
+    EXP --> AD["Adaptadores de persistencia, firma y auditoría"]
+    DOC --> AD
+    AUTH --> AD
+    QR --> AD
   end
-  F --> DB[("Base transaccional")]
-  C --> V["Bóveda y cuarentena"]
-  E --> V
-  G --> K["Servicio de claves y firma"]
-  T --> K
-  H --> S["Fuente institucional o simulador"]
-  I --> L["Registro de auditoría separado"]
+  AD --- DB[("Base local")]
+  AD --- FILE["Adjuntos privados"]
+  AD --- KEY["Claves de prueba externas al repositorio"]
+  SIM["Simulador académico local"] --> DOC
 ```
+
+**Límites entre módulos**
+
+- **Presentación.** El navegador envía solicitudes y muestra resultados. El servidor obtiene el usuario desde la sesión, nunca desde un campo editable. El controlador de terceros solo admite el cotejo y devuelve una respuesta mínima.
+- **Dominio.** Expedientes conserva versiones inmutables. Emisión consulta la versión aprobada y decide si puede certificar. El módulo QR consulta la vigencia mediante una operación de lectura, sin modificar el título. El simulador solo admite eventos predefinidos en modo de demostración.
+- **Persistencia.** Una base embebida, por ejemplo SQLite, guarda usuarios, asignaciones, versiones, dictámenes, documentos, permisos y eventos. Guardar los adjuntos fuera de la carpeta pública. El identificador de archivo apunta a su contenido y huella. No entregar rutas al navegador.
+- **Transacciones.** Guardar cada cambio junto con su evento de auditoría. Al compartir, comprobar sesión, titularidad, vigencia y paso TOTP aún disponible antes de reservar ese paso y crear el permiso en la misma transacción. Al consultar, consumir el permiso con una actualización condicional y volver a verificar la versión. Dos solicitudes simultáneas solo pueden obtener un éxito.
+- **Fallos.** Si falta la clave de firma o falla la escritura, revertir la emisión. Si la fuente está desactualizada, marcar la consulta como indeterminada. El registro local sirve para trazabilidad de la demo y requiere almacenamiento independiente para resistir a un administrador de la base.
+
+### Contratos que deben acordarse antes de programar
 
 | Contrato | Entrada | Respuesta o condición |
 |---|---|---|
@@ -186,7 +185,7 @@ En el prototipo, simular la fuente oficial y el registro con eventos ficticios. 
 
 | Necesidad | Elección inicial | Razón |
 |---|---|---|
-| Inicio de sesión | Identidad institucional y MFA para personal. Si existen contraseñas locales, Argon2id con sal única y coste ajustado. | SHA-256 solo es demasiado rápido para almacenar contraseñas. Evitar pedir otra vez el segundo factor en cada lectura. |
+| Inicio de sesión | Cuentas locales con Argon2id, sal única y coste ajustado. Cada funcionario usa su propio TOTP al entrar. El graduado lo usa al compartir. | SHA-256 solo es demasiado rápido para almacenar contraseñas. Evitar pedir otra vez el segundo factor en cada lectura. |
 | Integridad | SHA-256 sobre bytes exactos de cada adjunto y sobre una representación estable de los datos. | Permite comparar versiones. Si alguien puede sustituir datos y huella, hace falta una firma verificable. |
 | Autoría | Para la demostración, ECDSA P-256 con SHA-256 y claves distintas por firmante. | Vincular identidad, decisión y contenido. Para uso oficial, validar el perfil de firma, certificados, revocación y requisitos jurídicos aplicables. |
 | Confidencialidad | TLS 1.3 en tránsito y AES-256-GCM con nonce único por clave en reposo. | Proteger comunicaciones y archivos. Separar claves y datos. |
@@ -197,13 +196,17 @@ En el prototipo, simular la fuente oficial y el registro con eventos ficticios. 
 
 ### 4.2. Módulo de validación de títulos por QR y Google Authenticator
 
+**El usuario controla su autenticador.** Cada participante vincula su propio teléfono a su cuenta de prueba y genera los códigos en Google Authenticator, con la opción de uso sin cuenta de Google. El teléfono puede hacerlo sin Internet. La IES no interviene en el alta, la generación, la validación ni la recuperación. La aplicación local comprueba el código sin llamar a Google ni al SNIESE.
+
+El [RFC 6238, requisito R2](https://www.rfc-editor.org/rfc/rfc6238.html#section-3) exige que el teléfono y el verificador compartan el secreto o puedan derivarlo. Por eso el prototipo guarda una copia cifrada por usuario, con la clave de cifrado fuera de la base y del ZIP. El código de seis dígitos es transitorio. El servidor conserva el último intervalo aceptado para impedir su reutilización. Los administradores no disponen de una pantalla para ver códigos ni recuperar semillas.
+
 **Ejemplo de uso.** Durante una entrevista a distancia, la graduada abre su título en el visor y selecciona «Compartir verificación». Confirma la operación con Google Authenticator y muestra un QR temporal. La empresa lo escanea con la cámara del teléfono y comprueba los datos que recibió de la graduada. No tiene que crear una cuenta, instalar Authenticator ni pedirle su código personal.
 
 | Elemento | Quién lo usa | Qué permite comprobar |
 |---|---|---|
 | QR privado de configuración | El titular lo escanea una vez con Authenticator. | Vincula la aplicación a la cuenta. Contiene un secreto y nunca debe aparecer en el título. |
-| Código temporal de un solo uso (TOTP) | El titular lo introduce en el portal institucional después de iniciar sesión. | Demuestra acceso al segundo factor al autorizar la consulta. No firma el título. |
-| QR de consulta | El tercero lo abre en el navegador. | Permite cotejar datos con la versión firmada y el estado de registro que conoce la IES. |
+| Código temporal de un solo uso (TOTP) | El titular lo introduce en el prototipo después de iniciar sesión. | Demuestra acceso al segundo factor al autorizar la consulta. No firma el título. |
+| QR de consulta | El tercero lo abre en el navegador. | Permite cotejar datos con la versión firmada y el estado del registro simulado. |
 
 **Flujo propuesto para EXP-017**
 
@@ -211,7 +214,7 @@ En el prototipo, simular la fuente oficial y el registro con eventos ficticios. 
 flowchart TD
   A["Graduada solicita compartir su título"] --> B{"¿Es propio, está registrado y sigue vigente?"}
   B -->|No| C["Denegar y mostrar el motivo solo a la titular"]
-  B -->|Sí| D["Confirmar con TOTP en el portal de la IES"]
+  B -->|Sí| D["Introducir el TOTP del teléfono en el prototipo"]
   D --> E{"¿Código válido y sin usar?"}
   E -->|No| F["Rechazar y limitar intentos"]
   E -->|Sí| G["Mostrar QR de consulta por cinco minutos"]
@@ -220,72 +223,98 @@ flowchart TD
   I -->|No| J["Consulta no disponible"]
   I -->|Sí| K["Consumir referencia y revalidar firma, versión y registro"]
   K --> L{"¿Evidencia vigente y datos coincidentes?"}
-  L -->|Sí| M["Confirmar coincidencia con la IES y hora de consulta"]
+  L -->|Sí| M["Mostrar coincidencia simulada y hora de consulta"]
   L -->|No| N["No se pudo validar. Registrar el motivo internamente"]
 ```
 
 **Reglas de diseño para discutir**
 
-1. **Alta del segundo factor.** Tras verificar la identidad, generar un secreto aleatorio por cuenta y construir el QR dentro del sistema. Confirmar el primer código antes de activar el factor. Cifrar el secreto con una clave protegida, excluirlo de registros y respaldar la recuperación con códigos de un solo uso. Ante pérdida del teléfono, verificar identidad, revocar el factor anterior y notificar el cambio.
-2. **Uso proporcional.** Proponer seis dígitos cada 30 segundos, reloj sincronizado y rechazo de códigos ya aceptados. Limitar intentos por cuenta y origen. Pedir el factor al compartir, sin repetirlo en cada lectura. Si el proveedor institucional ya ofrece MFA, aprovechar su verificación reforzada. TOTP es susceptible al phishing. Para firmantes con mayores privilegios, evaluar llaves de seguridad resistentes al phishing.
-3. **Emisión del QR.** Generar una referencia aleatoria de al menos 128 bits, guardar su huella SHA-256 y asociarla a la versión, finalidad, caducidad y estado de uso. Un ejemplo ficticio es `https://verificar.ies.example/#referencia-aleatoria`. El QR no contiene cédula, nombre, PDF, secreto TOTP ni una ruta al archivo. La vigencia de cinco minutos es una decisión de diseño. Al vencer el QR, el título conserva su vigencia.
+1. **Alta del segundo factor.** Desde la sesión local recién autenticada, generar un secreto aleatorio por cuenta y construir el QR dentro del sistema. Mostrar el QR de alta solo durante la vinculación. Confirmar el primer código antes de activar el factor y marcar ese intervalo como usado. Para la siguiente operación esperar el código siguiente. Cifrar el secreto con una clave protegida, excluirlo de registros y respaldar la recuperación con códigos de un solo uso. Ante pérdida del teléfono, verificar identidad, revocar el factor anterior y notificar el cambio.
+2. **Uso proporcional.** Proponer seis dígitos cada 30 segundos, reloj sincronizado y rechazo de códigos ya aceptados. Limitar intentos por cuenta y origen. Pedir el factor al compartir, sin repetirlo en cada lectura. TOTP es susceptible al phishing. Para firmantes con mayores privilegios, evaluar llaves de seguridad resistentes al phishing.
+3. **Emisión del QR.** Generar una referencia aleatoria de al menos 128 bits, guardar su huella SHA-256 y asociarla a la versión, finalidad, caducidad y estado de uso. Un ejemplo ficticio es `https://verificar.demo.example/#referencia-aleatoria`. El QR no contiene cédula, nombre, PDF, secreto TOTP ni una ruta al archivo. La vigencia de cinco minutos es una decisión de diseño. Al vencer el QR, el título conserva su vigencia.
 4. **Consulta única.** El tercero comprueba el dominio e introduce nombre del titular, denominación del título y número de registro. El navegador envía la referencia y los campos por HTTPS mediante POST. Abrir la página no consume el permiso. Consumirlo atómicamente al enviar el formulario y permitir al titular anularlo antes. Comparar los campos normalizados con el registro firmado, sin guardar las entradas en bitácoras ni revelar qué campo falló. Así, copiar un QR legítimo a un título con otro nombre no produce una coincidencia.
 5. **Alcance del resultado.** Verificar la firma y consultar de nuevo la vigencia al responder. Si la fuente está desactualizada, el documento cambió o faltan pruebas, evitar darlo por válido. Mostrar emisor, resultado y fecha de comprobación, sin expediente ni descarga. El cotejo cubre los campos ingresados. No autentica una captura completa. En el prototipo rotular el resultado como simulado y ofrecer la [consulta oficial de títulos](https://titulos-edusuperior.minedec.gob.ec/consulta-titulos-web/faces/vista/consulta/inicio.xhtml) por separado.
 
 El diseño toma como referencias [Google Authenticator](https://support.google.com/accounts/answer/1066447?hl=es), [RFC 6238, apartados 5 y 6](https://www.rfc-editor.org/rfc/rfc6238.html#section-5.2) y [NIST SP 800-63B-4, autenticadores OTP](https://pages.nist.gov/800-63-4/sp800-63b.html#single-factor-otp).
 
-## 5. Diagrama de red, enrutamiento y firewall
+## 5. Topología de red
 
-Diseño lógico de laboratorio con direcciones de ejemplo. El firewall central enruta entre todas las zonas. Las flechas representan sesiones permitidas que atraviesan el firewall. El personal remoto se conecta por VPN con MFA y recibe una dirección de la zona de personal. El graduado usa HTTPS desde fuera de la universidad.
+### 5.1. Montaje mínimo para la demostración
+
+En una laptop, ejecutar la aplicación en `127.0.0.1:8080` y usar dos perfiles de navegador, uno para el graduado y otro para el tercero. El móvil escanea únicamente el QR de alta de Authenticator. Para probar la consulta, abrir el enlace que codifica el QR en el segundo perfil. Una dirección de bucle local en un teléfono apuntaría al propio teléfono.
+
+Para escanear también el QR de consulta desde otro dispositivo, usar una LAN de prueba aislada y un proxy HTTPS con certificado confiable para el dispositivo. Generar el enlace con el nombre accesible en esa LAN. Permitir únicamente TCP 443 desde la subred de prueba y mantener la aplicación en bucle local. No publicar la base, los adjuntos ni el puerto 8080.
+
+### 5.2. Topología propuesta para despliegue institucional
+
+Las líneas representan enlaces de red. El switch de capa 2 distribuye las VLAN y el firewall es el único equipo que enruta entre ellas. La VPN termina en el firewall. Cada servidor se conecta al switch mediante un puerto de acceso en su VLAN. Las IP son ilustrativas.
 
 ```mermaid
-flowchart TB
-  U["Graduado o tercero con QR"] -->|HTTPS 443| FW["Firewall central y acceso VPN"]
-  P["Personal remoto"] -->|VPN TLS 443| FW
-  LAN["Personal 10.36.10.0/24"] --> FW
-  FW -->|DNAT 443| W["DMZ · Portal público 10.36.20.10"]
-  FW -->|Solo personal 443| R["DMZ · Portal interno 10.36.20.11"]
-  W -->|8443| A["Aplicación 10.36.30.10"]
-  R -->|8443| A
-  A -->|5432| D["Datos 10.36.40.10"]
-  A -->|443| V["Bóveda 10.36.50.10"]
-  A -->|443| K["Firma 10.36.60.10"]
-  A -->|6514| L["Auditoría 10.36.70.10"]
-  A -->|443| S["Simulador académico 10.36.80.10"]
+flowchart LR
+  subgraph EXT["Acceso remoto"]
+    U["💻 Graduado"]
+    Q["📱 Tercero con QR"]
+    R["💻 Personal con VPN"]
+  end
+  U --- NET(["☁ Internet"])
+  Q --- NET
+  R --- NET
+  NET --- ISP["Router ISP<br/>192.0.2.1"]
+  ISP ---|WAN| FW["🧱 Firewall y VPN<br/>192.0.2.2"]
+  FW ---|Troncal 802.1Q| SW["Switch L2"]
+  SW ---|VLAN 10| PC["🖥 Personal del campus<br/>10.36.10.0/24"]
+  SW ---|VLAN 20| WEB["Portal público en DMZ<br/>10.36.20.10"]
+  SW ---|VLAN 21| IN["Portal interno<br/>10.36.21.10"]
+  SW ---|VLAN 30| API["Servidor de aplicación<br/>10.36.30.10"]
+  SW ---|VLAN 40| DB[("Base de datos<br/>10.36.40.10")]
+  SW ---|VLAN 50| VAULT["Bóveda documental<br/>10.36.50.10"]
+  SW ---|VLAN 60| KEY["Servicio de firma<br/>10.36.60.10"]
+  SW ---|VLAN 70| LOG["Auditoría<br/>10.36.70.10"]
+  classDef edge fill:#fff0df,stroke:#b85a16,color:#492300
+  classDef core fill:#dceeff,stroke:#286393,color:#123553
+  classDef store fill:#e0f4ed,stroke:#247661,color:#134438
+  class FW,WEB edge
+  class NET,ISP,SW core
+  class DB,VAULT,KEY,LOG store
 ```
 
-### 5.1. Tabla de enrutamiento del firewall
+**Cómo leer la topología.** La solicitud externa llega al firewall y este traduce el destino al portal público. Cuando el portal solicita datos a la aplicación, el switch devuelve el tráfico de la VLAN 20 al firewall por la troncal. El firewall comprueba la regla y lo entrega por la VLAN 30. Compartir el switch no permite saltar de una VLAN a otra. Los dos portales quedan en segmentos distintos. El simulador se ejecuta dentro de la aplicación y Authenticator en el teléfono.
 
-| Destino | Interfaz | Siguiente salto | Uso |
+### 5.3. Tabla de enrutamiento del firewall
+
+| Red de destino | Interfaz y dirección local | Siguiente salto | Función |
 |---|---|---|---|
-| 0.0.0.0/0 | WAN 192.0.2.2/30 | 192.0.2.1 | Salida al proveedor de laboratorio. |
-| 192.0.2.0/30 | WAN | Directo | Enlace al proveedor. |
-| 10.36.10.0/24 | VLAN 10 | Directo | Personal institucional. |
-| 10.36.20.0/24 | VLAN 20 | Directo | Proxies de la DMZ. |
-| 10.36.30.0/24 | VLAN 30 | Directo | Servidor de aplicación. |
-| 10.36.40.0/24 | VLAN 40 | Directo | Base de datos. |
-| 10.36.50.0/24 | VLAN 50 | Directo | Bóveda documental. |
-| 10.36.60.0/24 | VLAN 60 | Directo | Servicio de firma. |
-| 10.36.70.0/24 | VLAN 70 | Directo | Auditoría. |
-| 10.36.80.0/24 | VLAN 80 | Directo | Integración simulada. |
+| 0.0.0.0/0 | WAN 192.0.2.2 | 192.0.2.1 | Ruta por defecto al ISP. |
+| 192.0.2.0/30 | WAN 192.0.2.2 | Directo | Enlace de ejemplo al proveedor. |
+| 10.36.90.0/24 | Túnel 10.36.90.1 | Clientes VPN autenticados | Personal remoto, sin puente a la LAN. |
+| 10.36.10.0/24 | VLAN 10, 10.36.10.1 | Directo | Personal del campus. |
+| 10.36.20.0/24 | VLAN 20, 10.36.20.1 | Directo | Portal público. |
+| 10.36.21.0/24 | VLAN 21, 10.36.21.1 | Directo | Portal interno. |
+| 10.36.30.0/24 | VLAN 30, 10.36.30.1 | Directo | Aplicación. |
+| 10.36.40.0/24 | VLAN 40, 10.36.40.1 | Directo | Datos. |
+| 10.36.50.0/24 | VLAN 50, 10.36.50.1 | Directo | Documentos. |
+| 10.36.60.0/24 | VLAN 60, 10.36.60.1 | Directo | Firma. |
+| 10.36.70.0/24 | VLAN 70, 10.36.70.1 | Directo | Bitácora. |
 
-Cada VLAN usa la dirección .1 de su subred como puerta de enlace. Para simplificar la maqueta, la VPN usa un tramo reservado de la VLAN 10 mediante puente controlado. Publicar el portal en 192.0.2.2 y terminar la VPN en otra dirección pública de laboratorio, 198.51.100.10/32, enrutada por el proveedor al firewall como IP local adicional. No confundir una ruta disponible con permiso para usarla.
+Cada host utiliza como puerta de enlace la dirección .1 de su VLAN. El túnel anuncia al cliente la ruta al portal interno 10.36.21.10/32. El segmento WAN pertenece a los [rangos de documentación del RFC 5737](https://www.rfc-editor.org/rfc/rfc5737.html). Sustituirlo por la dirección asignada en un despliegue real.
 
-### 5.2. Reglas de firewall en orden
+### 5.4. Política de firewall
 
-| Origen | Destino | TCP | Decisión y propósito |
+| Origen | Destino | Protocolo y puerto de destino | Acción |
 |---|---|---|---|
-| Sesión permitida | Retorno establecido | Dinámico | Permitir respuestas con seguimiento de estado. |
-| Internet | 192.0.2.2 | 443 | Traducir destino a 10.36.20.10 para el portal del graduado y la consulta por QR. |
-| Personal remoto | 198.51.100.10 | 443 | Permitir negociación VPN y exigir autenticación. |
-| VLAN 10 | 10.36.20.11 | 443 | Permitir portal interno. |
-| Ambos proxies | 10.36.30.10 | 8443 | Permitir API con TLS mutuo y políticas por proxy. |
-| Aplicación | 10.36.40.10 | 5432 | Permitir PostgreSQL con TLS. |
-| Aplicación | 10.36.50.10, 10.36.60.10 y 10.36.80.10 | 443 | Permitir servicios internos autenticados. |
-| Aplicación | 10.36.70.10 | 6514 | Enviar eventos por syslog sobre TLS. |
-| Cualquier otro | Cualquier destino | Todos los protocolos | Denegar y registrar con límite de frecuencia. |
+| Sesión ya autorizada | Sentido de retorno | Según estado | Permitir respuestas. |
+| Internet | 192.0.2.2 | TCP 443 | Aplicar DNAT al portal público 10.36.20.10:443 y permitir solo ese reenvío. |
+| Internet | Firewall 192.0.2.2 | TCP 4443 | Terminar VPN TLS con autenticación del personal. Sin reenvío al portal. |
+| VLAN 10 o túnel VPN | 10.36.21.10 | TCP 443 | Permitir acceso al portal interno con sesión individual. |
+| 10.36.20.10 o 10.36.21.10 | 10.36.30.10 | TCP 8443 | Permitir API con TLS mutuo e identidad distinta por proxy. |
+| 10.36.30.10 | 10.36.40.10 | TCP 5432 | Permitir PostgreSQL con TLS en el despliegue institucional. |
+| 10.36.30.10 | 10.36.50.10 y 10.36.60.10 | TCP 443 | Permitir custodia y firma autenticadas. |
+| 10.36.30.10 | 10.36.70.10 | TCP 6514 | Permitir envío de eventos mediante syslog con TLS. |
+| Resto | Cualquiera | Todos | Denegar y registrar con límite de frecuencia. |
 
-Aislar los proxies entre sí mediante firewall de host o puertos aislados, porque comparten VLAN. El proxy público expone las operaciones autenticadas del graduado y la consulta limitada por QR, ambas por HTTPS 443. El verificador no requiere puertos nuevos ni conexión del servidor con Google. El proxy limita la frecuencia de solicitudes y elimina cabeceras de identidad aportadas por el cliente. La API identifica al proxy por certificado y vuelve a autorizar al usuario. La red restringe el canal y la aplicación decide sobre el expediente. Para un despliegue real faltaría precisar DNS, sincronización horaria, identidad, avisos y validación de certificados con destinos autorizados.
+El proxy público admite al graduado y el cotejo externo. La API rechaza operaciones de funcionarios que lleguen por ese proxy, aunque presenten credenciales válidas. Ambos proxies eliminan cabeceras de identidad enviadas por el cliente. Los códigos TOTP no necesitan abrir puertos. Antes de desplegar, definir las reglas específicas para DNS, sincronización de tiempo, validación de certificados y mantenimiento. Aplicar [denegación por defecto según NIST](https://csrc.nist.gov/glossary/term/deny_by_default).
+
+**Alcance de las pruebas.** En una laptop se comprueban roles, rutas de aplicación y exposición local. Solo una maqueta con segmentación permite demostrar aislamiento de VLAN, VPN y filtrado entre redes. Identificar esas pruebas como pendientes si se presenta únicamente el diseño.
 
 ## 6. Marco ecuatoriano para justificar decisiones
 
@@ -310,11 +339,78 @@ Usar EXP-017 y un segundo expediente de otra persona, EXP-018. Por cada prueba a
 | Se presenta una copia de prueba alterada después de la firma. | Falla la verificación, se bloquea la emisión y queda un evento auditable. |
 | Departamento procesa dos veces la misma aprobación. | Existe un solo certificado vinculado a la resolución. |
 | El titular de EXP-017 intenta consultar EXP-018 o un revisor pide el original. | Ambos reciben una denegación sin información del otro expediente ni enlace de descarga. |
-| La IES confirma emisión y el registro sigue pendiente. | La temporal caduca inmediatamente y el retiro continúa bloqueado. |
-| Un graduado intenta llegar al portal interno o a la base. | El firewall deniega. Un administrativo autorizado por VPN puede abrir su bandeja. |
+| El simulador confirma emisión y el registro sigue pendiente. | La temporal caduca inmediatamente y el retiro continúa bloqueado. |
+| Solo en red segmentada, un graduado intenta llegar al portal interno o a la base. | El firewall deniega. Un administrativo autorizado por VPN puede abrir su bandeja. |
 | Cambia la clave de firma. | Se identifica la clave nueva y se verifica la evidencia histórica conforme a la política. |
 | La graduada comparte el QR y el tercero ingresa los datos correctos. | Obtiene una confirmación fechada sin acceso al original. |
 | El tercero usa el QR con un nombre alterado o el título cambia de versión tras compartirlo. | El sistema no confirma la coincidencia. |
 | Se reutiliza el TOTP o se intenta abrir una consulta vencida, revocada o consumida. | El sistema rechaza el intento sin cambiar la vigencia del título. |
 
-**Criterio para pasar al prototipo.** Cada flecha del flujo debe tener responsable, permiso, canal de red, evidencia y respuesta al fallo. Resolver con el docente las competencias de Bienestar y Departamento, el alcance de la constancia, la relación del certificado con el título y el requisito notarial. Registrar como pendientes las decisiones que aún carezcan de respaldo institucional.
+**Criterio para revisar el diseño.** Cada flecha del flujo debe tener responsable, permiso, canal de red, evidencia y respuesta al fallo. Resolver con el docente las competencias de Bienestar y Departamento, el alcance de la constancia, la relación del certificado con el título y el requisito notarial. Registrar como pendientes las decisiones que aún carezcan de respaldo institucional.
+
+## 8. Plan de desarrollo
+
+**Cese de actividades el miércoles 16/12/2026 a las 23:59, hora de Ecuador continental (UTC−5).** Se propone terminar la entrega a las 23:30 y reservar 29 minutos para problemas de carga. Los horarios son acuerdos sugeridos. El objetivo es demostrar un trámite completo con datos ficticios y justificar el diseño institucional.
+
+### 8.1. Cinco frentes de trabajo en paralelo
+
+| Persona y rama sugerida | Responsabilidad y primera entrega | Condición para integrar |
+|---|---|---|
+| 1 · `codex/base` | Coordinar integración. Crear arranque, esquema, datos de prueba, transacciones y auditoría. | Una copia limpia inicia con EXP-017 y EXP-018. Se puede reiniciar la demo sin compartir secretos. |
+| 2 · `codex/acceso` | Implementar cuentas locales, sesiones, permisos, alta de Authenticator y validación TOTP. | Dos usuarios usan secretos distintos. Rechazar códigos repetidos, acceso ajeno y operaciones fuera del rol. |
+| 3 · `codex/expedientes` | Formularios y bandejas de Carrera, Bienestar y comprobador. Versionar, observar, corregir y aprobar. | Una corrección obliga a revisar otra vez. Solo el comprobador asignado adjunta el dictamen. |
+| 4 · `codex/emision` | Proveer firma y verificación para 3 y 5. Implementar emisión, simulador, caducidad, visor y retiro. | Una alteración bloquea la emisión. El evento de título caduca la temporal. El registro habilita el retiro sujeto a validación. |
+| 5 · `codex/consulta` | Implementar permiso QR, cotejo y pruebas de red local. Coordinar topología y diapositivas. | El QR funciona una vez, vence y se puede revocar. Un tercero no recibe el original ni datos adicionales. |
+
+Cada persona entrega también una diapositiva de su módulo con una decisión, una captura real o un diagrama y una prueba. La persona 5 unifica el material. La persona 1 prepara el paquete final y la 2 verifica los hashes desde otra copia.
+
+### 8.2. Dependencias y orden de integración
+
+```mermaid
+flowchart TD
+  START["Los cinco acuerdan contratos y ejemplos"] --> P1["1 · Base y datos"]
+  START --> P2["2 · Sesiones y TOTP"]
+  START --> P3["3 · Formularios y revisión"]
+  START --> P4["4 · Firma y emisión"]
+  START --> P5["5 · QR y consulta"]
+  P1 --> A["Integración A · Acceso con dos cuentas"]
+  P2 --> A
+  P3 --> B["Integración B · Expediente firmado y corregido"]
+  P4 --> B
+  A --> C["Trámite completo con título registrado"]
+  B --> C
+  C --> D["Prueba de consulta y revocación"]
+  P5 --> D
+  D --> E["Ensayo, ZIP, diapositivas y hashes"]
+```
+
+**Acuerdo inicial.** Fijar los nombres de los campos, los estados y los contratos del apartado 4. La persona 1 entrega dos expedientes ficticios y ejemplos de respuestas. La 2 acuerda con la 5 cómo consumir el TOTP en la misma transacción que crea el QR. La 4 entrega a la 3 las operaciones de firma y a la 5 una consulta de vigencia. Mientras faltan módulos, usar respuestas de prueba intercambiables. Retirarlas antes del ensayo, excepto el simulador académico identificado en pantalla.
+
+Trabajar en ramas cortas desde la misma versión de `main`. Cada cambio incluye cómo probarlo, resultado esperado y evidencia sin secretos. Revisiones cruzadas entre 2 y 5, y entre 3 y 4. La persona 1 integra por bloques y la 2 revisa los cambios de base. Solo la 1 coordina modificaciones al esquema compartido. Si una integración falla, conservar la última versión ejecutable y corregir en la rama correspondiente.
+
+### 8.3. Calendario de trabajo y cortes
+
+| Fecha y hora local | Responsables | Resultado que debe quedar listo |
+|---|---|---|
+| Mar 15, 10:30–11:15 | Todos | Asignar nombres a los cinco frentes, elegir tecnología común, cerrar contratos y repartir pantallas. |
+| Mar 15, 11:15–14:00 | 1, 2 y 4 entregan interfaces. 3 y 5 avanzan con ejemplos. | Arranque reproducible, modelo de usuario y contratos de firma y vigencia. |
+| Mar 15, 14:00–18:00 | Los cinco en paralelo | Primer recorrido por módulo. Integrar acceso con cuentas de prueba y revisar dependencias. |
+| Mar 15, 18:00–20:00 | 1 integra, 3 y 4 demuestran, 2 y 5 prueban | Crear, observar y corregir EXP-017. Validar alta TOTP y consulta con un registro de prueba. Anotar bloqueos. |
+| Mié 16, 08:30–12:00 | Todos | Completar firmas, emisión, registro simulado, caducidad, retiro y QR. Sustituir respuestas temporales entre módulos. |
+| Mié 16, 12:00–15:00 | 1 coordina y cada responsable corrige | Ejecutar sección 7 con dos usuarios. Probar alteración, doble emisión, código usado y consulta simultánea. |
+| Mié 16, 15:00–17:00 | Todos | Congelar funciones a las 17:00. Entregar evidencias, limitaciones y diapositiva individual. |
+| Mié 16, 17:00–19:30 | 5 consolida, 1 empaqueta, 2 a 4 verifican | Ensayar en otro equipo y corregir únicamente fallos de ejecución, seguridad o presentación. |
+| Mié 16, 19:30–21:30 | Todos | Ensayo completo con cinco intervenciones. Cerrar versión y comprobar arranque desde el ZIP extraído. |
+| Mié 16, 21:30–22:30 | 1 y 2 | Generar archivos definitivos y verificar sus SHA-256. |
+| Mié 16, 22:30–23:30 | Responsable de entrega y un segundo integrante | Cargar los archivos y hashes solicitados, verificar recepción y guardar comprobante. |
+| Mié 16, 23:30–23:59 | Equipo disponible | Margen para contingencias de entrega. Cese a las 23:59. |
+
+### 8.4. Lista de cierre
+
+- [ ] Probar el arranque desde una carpeta limpia con instrucciones, dependencias y datos ficticios. Crear claves nuevas al inicializar y vincular Authenticator en el teléfono del expositor.
+- [ ] Confirmar que el ZIP excluye secretos, archivos de entorno reales, semillas TOTP, QR de alta, sesiones, bases pobladas con usuarios reales y claves privadas.
+- [ ] Comprobar que la demo distingue el registro simulado de una consulta oficial y la red diseñada de la red efectivamente probada.
+- [ ] Preparar el ZIP del programa y las diapositivas. Calcular SHA-256 para cada archivo definitivo. Si la plataforma exige un ZIP conjunto, calcular también su hash después de cerrarlo. Recalcular si cambia un solo archivo.
+- [ ] Guardar evidencia de entrega y dejar anotados los pendientes para la exposición del jueves.
+
+**Si se retrasa el equipo**, mantener el recorrido de EXP-017 y los controles de autorización e integridad. Posponer el despliegue de VLAN reales, las notificaciones externas y el trabajo visual adicional. Documentar cualquier requisito pendiente sin mostrar una simulación como una prueba superada.
