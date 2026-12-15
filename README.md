@@ -6,11 +6,11 @@ Esta guía organiza el análisis de cinco integrantes. Los diagramas son propues
 
 ## Base compartida para desarrollar
 
-Se usa Flask con SQLite y una aplicación modular. La base incluye una página inicial, la ruta `/salud`, el esquema inicial y un comando para cargar EXP-017 y EXP-018. Los flujos de negocio quedan asignados en el [plan por integrante](#81-cinco-frentes-de-trabajo-en-paralelo).
+Se usa Flask con SQLite. La carpeta `app/` agrupa las rutas, las plantillas y los archivos SQL. La base incluye una página inicial, la ruta `/salud` y el comando para cargar EXP-017 y EXP-018. Las tareas y pruebas de cada integrante están en [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```powershell
 docker compose up --build -d
-docker compose exec app flask --app caso36982 cargar-demo
+docker compose exec app flask --app app cargar-demo
 Invoke-RestMethod http://127.0.0.1:8080/salud
 ```
 
@@ -19,8 +19,8 @@ Abre [la página de inicio](http://127.0.0.1:8080/) desde el equipo que ejecuta 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m flask --app caso36982 cargar-demo
-.\.venv\Scripts\python.exe -m flask --app caso36982 run --port 8080
+.\.venv\Scripts\python.exe -m flask --app app cargar-demo
+.\.venv\Scripts\python.exe -m flask --app app run --port 8080
 ```
 
 ## 1. Delimitar el trámite antes de dibujarlo

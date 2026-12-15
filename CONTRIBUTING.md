@@ -2,13 +2,73 @@
 
 Antes de implementar, lee los apartados 2, 4, 7 y 8 del README. Crea la rama asignada cuando empieces tu módulo. Julio coordina la integración en `main`.
 
-| Integrante | Rama | Responsabilidad | Módulo sugerido |
-|---|---|---|---|
-| Julio | `base-integracion` | Arranque, SQLite, esquema, datos ficticios, auditoría e integración. | `caso36982/db.py`, `caso36982/schema.sql`, Docker y registro de módulos. |
-| Jordy | `emision-retiro` | Acta, autorización de Departamento, registro simulado, conciliación, legalización, avisos y retiro. | `caso36982/emision/` |
-| David | `acceso` | Cuentas, sesiones, permisos y TOTP local. | `caso36982/acceso/` |
-| Danny | `consulta-qr` | QR estable, cotejo temporal, pruebas de consulta y topología para la exposición. | `caso36982/consulta/` |
-| Doménica | `expedientes` | Formularios de Carrera, revisión del expediente para autorizar la constancia, versiones y firmas de prueba. | `caso36982/expedientes/` |
+## Estructura del proyecto
+
+| Ubicación | Qué va ahí |
+|---|---|
+| `app/__init__.py` | Configuración de Flask y registro de Blueprints. |
+| `app/routes/` | Un archivo por módulo para recibir solicitudes y devolver páginas o respuestas. |
+| `app/services/` | Reglas de negocio por módulo. Crear la carpeta al incorporar el primer servicio. |
+| `app/templates/` | HTML. Agrupar las vistas nuevas en una subcarpeta por módulo. |
+| `app/db.py` y `app/sql/` | Conexión a SQLite y scripts del esquema. |
+| `Dockerfile` y `compose.yaml` | Construcción, arranque local y volumen de datos. |
+
+## Qué entrega cada integrante
+
+### Julio · Base e integración
+
+**Rama:** `base-integracion`. Archivos compartidos en `app/__init__.py`, `app/db.py`, `app/sql/` y la configuración de Compose.
+
+1. Acordar con el equipo identificadores, estados, tablas y qué módulo modifica cada dato. Recibir e integrar cambios de esquema que conserven la base existente.
+2. Preparar EXP-017 para el trámite completo y EXP-018 para probar restricciones de acceso. Mantener el comando de carga repetible.
+3. Acordar un registro de auditoría común con usuario, acción, expediente, fecha y resultado. Excluir códigos TOTP, contraseñas, copias de cédulas y referencias privadas de consulta.
+4. Registrar los Blueprints, revisar las integraciones y ensayar el caso completo desde Compose.
+
+**Entrega comprobable.** Desde una copia limpia, la aplicación arranca, carga ambos expedientes una sola vez y los conserva tras reiniciar.
+
+### David · Sesión, permisos y Authenticator
+
+**Rama:** `acceso`. Archivos sugeridos en `app/routes/acceso.py`, `app/services/acceso.py` y `app/templates/acceso/`.
+
+1. Implementar cuentas de prueba, contraseñas protegidas, entrada y salida de sesión.
+2. Proveer una comprobación reutilizable de rol y acceso al recurso. El graduado accede a su propio caso y el personal a los expedientes que le corresponden.
+3. Implementar alta y confirmación de Authenticator con TOTP local, límite de intentos y rechazo de repetición. Mantener las semillas fuera de bitácoras y del repositorio.
+4. Entregar a Danny la validación de TOTP para generar el QR temporal y a Doménica y Jordy la comprobación de permisos.
+
+**Entrega comprobable.** Un usuario sin permiso recibe una denegación, el titular de EXP-017 no accede a EXP-018 y un código aceptado no se vuelve a usar.
+
+### Doménica · Expediente y constancia temporal
+
+**Rama:** `expedientes`. Archivos sugeridos en `app/routes/expedientes.py`, `app/services/expedientes.py` y `app/templates/expedientes/`.
+
+1. Crear las pantallas para registrar el informe de Carrera y conformar el expediente desde Secretaría Académica. Usar datos ficticios.
+2. Conservar el historial de versiones y las evidencias. Una corrección crea una versión nueva y obliga a revisar de nuevo los datos afectados.
+3. Implementar la revisión de la versión firmada para aprobar o devolver la solicitud de constancia. Solo una revisión favorable habilita su emisión. El acta puede avanzar en paralelo.
+4. Compartir con Jordy la versión aprobada y el mecanismo de firma de prueba. Compartir con Danny el identificador y estado de la constancia.
+
+**Entrega comprobable.** Un expediente observado deja la constancia pendiente. Aprobar la versión firmada permite emitirla. La aprobación anterior no autoriza una constancia sobre una versión corregida.
+
+### Jordy · Emisión, registro y retiro
+
+**Rama:** `emision-retiro`. Archivos sugeridos en `app/routes/emision.py`, `app/services/emision.py` y `app/templates/emision/`.
+
+1. Implementar el acta y sus tres suscripciones institucionales según el modelo de la demo. Vincular la autorización de Departamento a una resolución y una versión exacta.
+2. Separar la preparación y la autorización del lote, simular su registro en SNIESE y conciliar el resultado. Una discrepancia bloquea la legalización del título afectado.
+3. Completar la legalización después del registro. Actualizar en la misma transacción la emisión del título y la caducidad de la constancia.
+4. Implementar el aviso de retiro en matriz, con dos rutas. El titular presenta su cédula. Para retiro delegado, Registro revisa la autorización firmada y las copias de ambas cédulas, coteja la cédula original de quien retira y registra una sola entrega.
+
+**Entrega comprobable.** Un acta incompleta no habilita la autorización. Si el registro falla, la constancia no caduca por ese rechazo. Una autorización revocada bloquea la entrega al tercero.
+
+### Danny · Consulta por QR y exposición
+
+**Rama:** `consulta-qr`. Archivos sugeridos en `app/routes/consulta.py`, `app/services/consulta.py` y `app/templates/consulta/`.
+
+1. Habilitar el QR estable de la constancia y del título. El verificador muestra el estado mínimo con un identificador opaco.
+2. Habilitar el QR temporal de cotejo con el TOTP de David. Vincularlo a la versión vigente y controlar caducidad, revocación y uso único.
+3. Consultar el estado provisto por Doménica y Jordy. Mantener fuera de la respuesta pública el expediente, las cédulas y los archivos originales.
+4. Preparar dos perfiles de navegador para la demostración y explicar la topología institucional de forma separada al montaje local con Compose.
+
+**Entrega comprobable.** El QR estable muestra cuándo la constancia fue reemplazada. De dos solicitudes simultáneas con el mismo QR temporal, solo una puede completar el cotejo.
 
 ## Crear una rama y publicar cambios
 
@@ -24,9 +84,11 @@ Con el primer commit del módulo listo, publícalo con `git push -u origin exped
 
 ## Acuerdos de integración
 
-- Mantén las rutas y plantillas en tu módulo. Usa un Blueprint cuando el módulo necesite rutas y acuerda con Julio su registro en `create_app`.
+- Mantén tus rutas y plantillas en los archivos de tu módulo. Registra las rutas como Blueprint y acuerda con Julio su incorporación a `create_app`.
 - Usa `get_db()` para la conexión por solicitud. Entrega a Julio los cambios de esquema que requiera tu módulo. Conserva los datos existentes al integrar.
 - Acuerda primero los límites entre módulos. David define la identidad de sesión y la validación TOTP con Danny. Doménica comparte firma y verificación con Jordy. Jordy comparte consulta de estado y vigencia con Danny.
 - Usa EXP-017 y EXP-018 con datos ficticios. Guarda claves, semillas TOTP y archivos privados fuera del repositorio. Mantén las rutas de expedientes detrás de autorización.
 - Abre un PR hacia `main` con instrucciones para probarlo y el resultado observado. David y Danny se revisan entre sí. Doménica y Jordy hacen lo mismo. Julio revisa el esquema y coordina la fusión.
 - Si tu código depende de una rama pendiente, acuerda la interfaz y prueba tu módulo con datos de prueba. Al integrar, comprueba el flujo con la implementación real de los demás módulos.
+
+Orden de integración propuesto. Julio y David dejan listo el arranque y el acceso. Doménica incorpora el expediente y la constancia. Jordy integra esos datos con el acta, registro, legalización y retiro. Danny puede avanzar en paralelo con respuestas de prueba y conectar luego los estados de los documentos y el TOTP.

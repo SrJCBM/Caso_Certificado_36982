@@ -5,7 +5,7 @@ WORKDIR /app
 RUN useradd --create-home --uid 10001 caso && mkdir /data && chown caso:caso /data
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY caso36982 ./caso36982
+COPY app ./app
 USER caso
 EXPOSE 8080
-CMD ["waitress-serve", "--listen=0.0.0.0:8080", "--call", "caso36982:create_app"]
+CMD ["waitress-serve", "--listen=0.0.0.0:8080", "--call", "app:create_app"]

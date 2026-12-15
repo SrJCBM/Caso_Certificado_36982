@@ -26,7 +26,7 @@ def close_db(error=None):
 
 
 def init_schema():
-    with current_app.open_resource("schema.sql") as schema:
+    with current_app.open_resource("sql/schema.sql") as schema:
         get_db().executescript(schema.read().decode("utf-8"))
 
 

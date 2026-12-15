@@ -3,9 +3,10 @@
 import os
 from pathlib import Path
 
-from flask import Flask, render_template
+from flask import Flask
 
 from . import db
+from .routes.home import bp as home_bp
 
 
 def create_app(test_config=None):
@@ -16,16 +17,8 @@ def create_app(test_config=None):
         app.config.update(test_config)
 
     db.init_app(app)
+    app.register_blueprint(home_bp)
     with app.app_context():
         db.init_schema()
-
-    @app.get("/")
-    def index():
-        return render_template("index.html")
-
-    @app.get("/salud")
-    def health():
-        db.get_db().execute("SELECT 1").fetchone()
-        return {"estado": "disponible", "entorno": "prototipo"}
 
     return app
