@@ -1,0 +1,62 @@
+{% extends "emision/base.html" %}
+{% block titulo %}Retiro de título{% endblock %}
+{% block contenido %}
+<h1>Consulta de disponibilidad y retiro en Matriz</h1>
+<p>Titular autenticado: <code>{{ titular }}</code>. Para retiro delegado, obtenga el formato imprimible y presente la autorización firmada y las cédulas directamente en ventanilla (el portal no almacena copias de cédulas).</p>
+<p><a href="{{ url_for('emision.formato_autorizacion') }}">Abrir formato imprimible de autorización de retiro por tercero</a></p>
+
+{% for tit in titulos %}
+<section class="card">
+  <h2>Título <code>{{ tit.documento_ref }}</code> · {{ tit.programa }}</h2>
+  <p>Estado actual: <strong>{{ tit.estado }}</strong>
+    {% if tit.codigo_qr %} · <a href="{{ url_for('consulta.verificar', codigo=tit.codigo_qr) }}">Ver estado público por QR</a>{% endif %}
+  </p>
+
+  {% if tit.aviso %}
+    <p class="flash">{{ tit.aviso }}</p>
+  {% else %}
+    <p>El título aún no está disponible para retiro presencial en Matriz.</p>
+  {% endif %}
+
+  {% if tit.entrega %}
+    <p class="ok">
+      Retiro completado en {{ tit.entrega.punto_entrega }} ({{ tit.entrega.modalidad }}) el {{ tit.entrega.entregado_utc }}.
+    </p>
+  {% elif tit.estado != 'anulado' %}
+    <h3>Registrar referencia de retiro delegado (sin subir copias de cédulas)</h3>
+    <form class="inline" method="post" action="{{ url_for('emision.delegar_retiro', titulo_id=tit.id) }}">
+      <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
+      <input type="text" name="delegado_ref" placeholder="Ref. delegado (ej. DELEGADO-DEMO-01)" required maxlength="64">
+      <input type="text" name="delegado_nombre" placeholder="Nombre del autorizado (ficticio)" required maxlength="160">
+      {% if exigir_totp %}
+      <input type="text" name="totp" placeholder="Código Authenticator (6 dígitos)" required pattern="[0-9]{6}" maxlength="6">
+      {% endif %}
+      <button type="submit">Registrar autorización</button>
+    </form>
+  {% endif %}
+
+  {% if tit.autorizaciones %}
+    <h3>Historial de autorizaciones delegadas</h3>
+    <ul>
+      {% for aut in tit.autorizaciones %}
+      <li>
+        <code>{{ aut.delegado_ref }}</code> ({{ aut.delegado_nombre }}) — <strong>{{ aut.estado }}</strong>
+        {% if aut.motivo_revocacion %}({{ aut.motivo_revocacion }}){% endif %}
+        {% if aut.estado == 'vigente' %}
+        <form class="inline" method="post" action="{{ url_for('emision.revocar_autorizacion', autorizacion_id=aut.id) }}">
+          <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
+          <input type="text" name="motivo" placeholder="Motivo de revocación" maxlength="200">
+          <button type="submit" class="peligro">Revocar autorización</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>
+{% else %}
+<section class="card">
+  <p>Aún no registra un título emitido o en legalización en el sistema.</p>
+</section>
+{% endfor %}
+{% endblock %}

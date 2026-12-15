@@ -10,4 +10,5 @@ instance/
 *.key
 alta-totp-*.svg
 consulta_demo.json
+emision_demo.json
 root.crt

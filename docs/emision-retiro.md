@@ -1,0 +1,49 @@
+# Módulo de emisión, registro SNIESE simulado, legalización y retiro
+
+Responsable: Jordy · rama `emision-retiro`. Implementa los apartados 2.1 (acta y resolución), 2.2 (lote SNIESE, conciliación, legalización, custodia y retiro presencial en Matriz) y 4.1 (uso de `crypto_provider.py`).
+
+## Qué hay en el código
+
+| Archivo | Función |
+|---|---|
+| `app/services/emision.py` | Reglas de negocio: acta (3 firmas), resolución única, lote SNIESE con huella SHA-256, conciliación, legalización en 4 instancias, traspasos, caducidad atómica de constancia, retiro personal/delegado y proveedor de títulos para QR. |
+| `app/routes/emision.py` | Panel de personal (`/emision`), portal de retiro del graduado (`/emision/retiro`) y formato imprimible (`/emision/formato-autorizacion`). |
+| `app/services/emision_demo.py` | Respaldos provisionales mientras se integran `acceso` y `expedientes`. Apagado por defecto; se activa solo con `CASE36982_EMISION_DEMO=1`. |
+| `app/sql/emision_*.sql` | 10 migraciones (una sentencia SQL por archivo) registradas en `app/db.py`. |
+| `tests/test_emision.py` | Pruebas unitarias y de integración HTTP cubriendo integridad, separación de funciones, conciliación SNIESE, atomicidad y retiro. |
+
+## Contratos con los demás módulos (`app.extensions`)
+
+| Clave | Dirección | Firma y condición |
+|---|---|---|
+| `consulta.proveedores["titulo"]` | **Provee a Danny** | Registrado automáticamente en `create_app`. Revalida firmas P-256 de acta, resolución y legalización en cada lectura. |
+| `consulta.registrar_documento` | **Consume de Danny** | Se llama dentro de la misma transacción `BEGIN IMMEDIATE` al completar la 4.ª legalización (`rectorado`). |
+| `emision.actor_actual` | **Consume de David** | `f() -> emision.Actor \| None`. Obtiene identidad, rol y `clave_id` desde la sesión del servidor. |
+| `emision.autorizar` | **Consume de David** | `f(actor, accion, expediente_id=None) -> bool`. Si no está registrado, aplica la matriz de permisos del README 3.2. |
+| `consulta.totp` | **Consume de David** | Si está registrado, se exige TOTP válido de un solo uso al designar una persona autorizada para retiro delegado (control S21). |
+| `emision.expediente_aprobado` | **Consume de Doménica** | `f(expediente_id) -> emision.ExpedienteAprobado \| None`. Entrega la versión aprobada y su huella SHA-256. |
+| `emision.caducar_constancia` | **Consume de Doménica** | `f(expediente_id, version, titulo_ref) -> bool`. Se ejecuta en la misma transacción que emite el título (si falla, revierte la emisión). |
+
+## Controles de seguridad cubiertos (Matriz de Seguridad)
+
+- **S06 / MED-02:** separación de funciones en servidor y en restricciones `CHECK` de SQLite (quien prepara el lote no puede autorizarlo; quien autoriza no puede cargarlo, aunque acumule roles).
+- **S07 / MED-03:** todas las firmas usan `obtener_proveedor()` y `serializar_documento()` de `app/services/crypto_provider.py`; cualquier edición directa en SQLite hace fallar la verificación y bloquea emisión/QR.
+- **S09 / MED-03:** restricciones `UNIQUE (expediente_id, version)`, resolución idempotente e invalidación de versiones sustituidas sin borrar historial ni firmas.
+- **S13, S14, S15 / MED-05:** huella SHA-256 del archivo de lote verificada antes de cargar, conciliación obligatoria (detecta títulos ajenos, alterados o faltantes y bloquea legalización), registro de ambas fechas de plazo de 45 días (CES Art. 85 y ESPE) y reintento sin caducar constancia.
+- **S19 / MED-05:** emisión del título, caducidad de constancia y alta del código QR estable en una sola transacción atómica.
+- **S21, S22, S23, S24 / MED-06, MED-13:** cadena de traspasos físicos en 4 instancias + custodia en Matriz, aviso genérico único sin datos académicos ni cédulas, formato descargable sin carga de copias de cédulas en el portal, revocación inmediata en ventanilla y entrega única por título.
+
+## Ensayo local en modo demo
+
+```powershell
+$env:CASE36982_EMISION_DEMO = "1"
+.\.venv\Scripts\python.exe -m flask --app app cargar-demo
+.\.venv\Scripts\python.exe -m flask --app app emision-demo
+.\.venv\Scripts\python.exe -m flask --app app run --port 8080
+```
+
+Luego abrir `http://127.0.0.1:8080/emision`. Para ejecutar toda la batería de pruebas:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```

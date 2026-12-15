@@ -13,6 +13,16 @@ MIGRATIONS = (
     "sql/auditoria.sql",
     "sql/consulta_documentos.sql",
     "sql/consulta_permisos.sql",
+    "sql/emision_actas.sql",
+    "sql/emision_firmas.sql",
+    "sql/emision_resoluciones.sql",
+    "sql/emision_lotes.sql",
+    "sql/emision_lote_items.sql",
+    "sql/emision_titulos.sql",
+    "sql/emision_traspasos.sql",
+    "sql/emision_autorizaciones_retiro.sql",
+    "sql/emision_entregas.sql",
+    "sql/emision_alertas.sql",
 )
 
 

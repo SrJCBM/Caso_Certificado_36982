@@ -6,7 +6,7 @@ from pathlib import Path
 from flask import Flask
 
 from . import db
-from .routes import consulta
+from .routes import consulta, emision
 from .routes.home import bp as home_bp
 from .services import crypto_provider
 
@@ -22,6 +22,7 @@ def create_app(test_config=None):
     crypto_provider.init_app(app)
     app.register_blueprint(home_bp)
     consulta.init_app(app)
+    emision.init_app(app)
     with app.app_context():
         db.init_schema()
 
