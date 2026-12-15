@@ -9,7 +9,7 @@ Esta guía organiza el análisis de cinco integrantes. Los diagramas son propues
 Se usa Flask con SQLite. La carpeta `app/` agrupa las rutas, las plantillas y los archivos SQL. La base incluye una página inicial, la ruta `/salud` y el comando para cargar EXP-017 y EXP-018. Las tareas y pruebas de cada integrante están en [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```powershell
-docker compose up --build -d
+docker compose up --build --wait
 docker compose exec app flask --app app cargar-demo
 Invoke-RestMethod http://127.0.0.1:8080/salud
 ```

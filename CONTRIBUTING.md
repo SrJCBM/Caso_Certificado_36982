@@ -18,7 +18,7 @@ Antes de implementar, lee los apartados 2, 4, 7 y 8 del README. Crea la rama asi
 
 | Integrante | Rama | Estado en main | Última entrega integrada | Evidencia y siguiente paso |
 |---|---|---|---|---|
-| Julio | `base-integracion` | Integrado | Arranque, migraciones SQLite, bitácora común y CI. | Pruebas de base y arranque con Compose. Revisar las siguientes integraciones. |
+| Julio | `base-integracion` | Integrado | Arranque con verificación de salud, migraciones SQLite, bitácora común y CI. | [Ejecuciones de CI](https://github.com/SrJCBM/Caso_Certificado_36982/actions/workflows/ci.yml). Revisar las siguientes integraciones. |
 | David | `acceso` | Pendiente | — | Integrar sesiones, permisos y TOTP. |
 | Doménica | `expedientes` | Pendiente | — | Integrar expediente versionado, revisión por Registro y constancia UREG. |
 | Jordy | `emision-retiro` | Pendiente | — | Integrar acta, registro, legalización y entrega. |

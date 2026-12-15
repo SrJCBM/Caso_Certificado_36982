@@ -5,5 +5,10 @@ services:
       - "127.0.0.1:8080:8080"
     volumes:
       - datos:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/salud', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
 volumes:
   datos:

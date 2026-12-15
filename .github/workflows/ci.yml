@@ -29,8 +29,8 @@ jobs:
       - name: Comprobar arranque con Compose
         run: |
           docker compose config --quiet
-          docker compose up --build -d
-          curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent --show-error http://127.0.0.1:8080/salud
+          docker compose up --build --wait --wait-timeout 45
+          curl --fail --silent --show-error http://127.0.0.1:8080/salud
           docker compose exec -T app flask --app app cargar-demo
       - name: Mostrar registros si falla el arranque
         if: failure()
