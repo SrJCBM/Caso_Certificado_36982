@@ -38,7 +38,7 @@ Después de instalar las dependencias, ejecuta `python -m unittest discover -s t
 | Resolución de autorización | Director de departamento | Revisar las firmas, el acta y la versión, y autorizar la emisión con un ID único, sin cargar documentos. | Enunciado del caso. No consta en los arts. 41 a 45. |
 | Título universitario | Registro, Secretaría General, Vicerrectorado de Docencia y Rectorado | Legalizar el título de grado después de su registro e impresión. | Procedimiento ESPE de 2023, actividad 23. Confirmar su aplicación actual. |
 | Registro SNIESE y entrega | Unidad de Registro | Preparar y autorizar el registro por separado, confirmar la carga, custodiar y entregar en matriz con constancia de recepción. | Procedimiento ESPE de 2023, actividades 19 a 27. Matriz es el alcance comunicado para el caso. |
-| Autorización de retiro por tercero | El graduado firma y adjunta la autorización. La Unidad de Registro la revisa manualmente. | Identificar a la persona autorizada y el título que puede retirar. | Autorización firmada según la vía de retiro por terceros que publica la ESPE. |
+| Autorización de retiro por tercero | El graduado completa y firma el formato. Registro coteja la documentación en ventanilla. | Identificar a la persona autorizada y el título que puede retirar. El portal puede facilitar el formato y consultar el estado. | Trámite presencial y autorización según el procedimiento de la ESPE. |
 
 Los artículos citados corresponden al [Reglamento Interno de Régimen Académico y de Estudiantes de la ESPE, resolución ESPE-HCU-RES-2024-059](https://usgn.espe.edu.ec/wp-content/uploads/2024/07/OR-2024-059-RRA-CODIFICADO.pdf). Para el orden operativo y las instancias de legalización de grado se consultó el [procedimiento de titulación ESPE de 2023, pp. 11–13](https://seguridad-ugt.espe.edu.ec/wp-content/uploads/2023/08/2023_uarg_prc_titulacion.pdf#page=11). Para el retiro por terceros se consultaron las [preguntas frecuentes de la ESPE](https://www.espe.edu.ec/preguntas-frecuentes/).
 
@@ -56,7 +56,7 @@ La ESPE describe el certificado institucional como una acreditación de requisit
 - **Departamento.** La resolución con ID único se conserva como requisito del caso. Su atribución institucional sigue pendiente de confirmación.
 - **Comprobador independiente.** El enunciado original incluye un rol humano. Confirmar con el docente si debe mantenerse. Si se exige, incorporarlo como revisión asignada y firmada antes de la autorización de Departamento, con acceso al visor y sin descarga de originales. La revisión del expediente y el cotejo externo por QR son controles distintos.
 - **Caducidad.** El caso indica que la constancia caduca con la emisión. Para la demo, emitir significa que el registro está confirmado y que la legalización terminó. Confirmar con el docente y Registro el hito institucional exacto.
-- **Retiro.** La demo usa la matriz como punto de entrega. Para el retiro delegado se recibe una autorización firmada y se cotejan manualmente los documentos de identidad. Confirmar con Registro la conservación de las copias.
+- **Punto de entrega.** La demo usa matriz como alcance acordado. Habilitar sedes o extensiones es una ampliación sujeta a confirmar qué oficinas de la ESPE pueden entregar y custodiar títulos. Un token de retiro también queda como alternativa de análisis y requeriría aprobación institucional antes de sustituir la autorización firmada.
 - **Cómputo del registro.** Usar la fecha de emisión del acta para la regla del art. 85 del CES. Registrar aparte cuándo se completó el expediente, que es el hito usado en la explicación pública de la ESPE. [Preguntas frecuentes de la ESPE](https://www.espe.edu.ec/preguntas-frecuentes/).
 
 ### Primera reunión del equipo
@@ -113,25 +113,25 @@ flowchart TD
     F --> G["Confirmar custodia y disponibilidad en matriz"]
   end
   subgraph ENT["Solicitud y entrega"]
-    H["Graduado solicita entrega desde el portal"] --> I{"¿Retira el titular?"}
-    I -->|Sí| J["Registrar retiro personal"]
-    I -->|No| K["Graduado adjunta autorización firmada y copias de cédulas"]
-    K --> L["Registro revisa manualmente la autorización y las copias"]
-    L -->|Observada| K
-    L -->|Aprobada| M{"¿Título disponible y modalidad habilitada?"}
+    H["Graduado consulta disponibilidad y puede obtener el formato"] --> I{"¿Retira el titular?"}
+    I -->|Sí| J["Titular prepara su cédula original"]
+    I -->|No| K["Graduado firma el formato y prepara documentos para ventanilla"]
+    K --> M{"¿Título disponible en matriz?"}
     J --> M
-    M -->|No| N["Avisar el pendiente y mantener solicitud abierta"]
-    M -->|Sí| O["Avisar que puede retirar en matriz"]
-    O --> P["Ventanilla coteja cédula original y autorización si aplica"]
+    M -->|No| N["Mostrar el estado pendiente en el portal"]
+    M -->|Sí| O["Avisar que puede acudir a matriz"]
+    O --> P["Ventanilla coteja identidad y autorización con los documentos físicos"]
     P -->|Conforme| Q["Registrar una única entrega y su recepción"]
-    P -->|Inconsistencia o revocación| R["Bloquear entrega y registrar motivo"]
+    P -->|Inconsistencia o revocación conocida| R["Bloquear entrega y registrar motivo"]
+    R -.->|Subsanación| H
+    N -.->|Cambio de estado| M
   end
   G -.->|Cambio de estado| M
 ```
 
 - **Retiro personal.** El titular presenta su cédula vigente y firma la recepción. El portal permite consultar el estado antes del viaje.
-- **Retiro delegado.** El graduado inicia sesión, registra a la persona autorizada y adjunta su autorización firmada junto con las copias de las cédulas del titular y de la persona autorizada. Registro revisa manualmente los nombres, los números de cédula, la firma del titular y el título indicado. En matriz, la persona autorizada presenta su cédula original y el personal coteja sus datos y fotografía antes de registrar la recepción. Para la demo se usan documentos ficticios. Si la autorización fue revocada, el retiro se bloquea incluso si ya se envió el aviso. [Preguntas frecuentes de la ESPE](https://www.espe.edu.ec/preguntas-frecuentes/).
-- **Avisos de Registro.** «Puede retirarlo» exige registro conciliado, legalización completa, disponibilidad en matriz y, para un tercero, autorización vigente. Los avisos remiten al portal. La entrega queda asociada a la persona que recibió el título.
+- **Retiro delegado.** El portal puede facilitar el formato. La persona autorizada presenta en ventanilla la autorización firmada, las copias de ambas cédulas requeridas para el trámite y su cédula original. Registro realiza el cotejo presencial. El prototipo almacena la referencia del título, el punto de entrega, la modalidad, el resultado, la fecha y el identificador interno del operador. Se usan referencias ficticias como `ALU-DEMO-017` y `DELEGADO-DEMO-01`. [Procedimiento ESPE, p. 13](https://seguridad-ugt.espe.edu.ec/wp-content/uploads/2023/08/2023_uarg_prc_titulacion.pdf#page=13) · [Preguntas frecuentes de la ESPE](https://www.espe.edu.ec/preguntas-frecuentes/).
+- **Avisos de Registro.** El aviso de disponibilidad exige registro conciliado, legalización completa y custodia en matriz. La entrega a un tercero requiere además el cotejo presencial y que Registro descarte una revocación conocida antes de cerrar la recepción.
 - **Conciliación.** Comparar los registros simulados con el lote autorizado, su huella y la versión del expediente. Si aparece un registro sin autorización, alterado o faltante, marcarlo para revisión. Un resultado positivo del SNIESE por sí solo no habilita la legalización ante una discrepancia.
 
 **Reglas de estado**
@@ -152,7 +152,7 @@ Antes de implementar, documentar por fila la base de legitimación aplicable del
 | ID interno, nombre y programa | Vincular al graduado desde el sistema académico. | Cédula completa en avisos o enlaces. | Según tabla de archivo académico. |
 | Estado de requisitos y referencia al acta | Demostrar elegibilidad desde la fuente oficial. | Historial de notas completo si basta el estado. | Conservar evidencia exigida y eliminar copias de trabajo. |
 | Resolución, versión, huella y firma | Reconstruir quién avaló qué contenido. | Adjuntos originales en el visor o en correos. | Preservar con evidencia de validación para rectificaciones. |
-| Autorización firmada y copias de las cédulas del titular y de la persona autorizada | Revisar únicamente el retiro delegado y cotejar en ventanilla. | Acceso desde las bandejas académicas o en avisos. | Restringir tras la entrega y depurar conforme a archivo y reclamaciones. |
+| Resultado del cotejo presencial y referencia de entrega | Acreditar la recepción y evitar duplicados. | El portal limita la captura a referencias, modalidad, punto, resultado, fecha y operador. Las cédulas y sus copias quedan en el trámite presencial. | Aplicar el plazo de archivo que defina UREG para los registros de entrega. |
 | ID de actor, acción, hora y resultado | Investigar accesos y cambios. | Contraseñas, tokens y contenido de archivos en registros. | Periodo justificado por riesgo, con preservación por incidente. |
 
 ### 3.2. Permisos efectivos por rol
@@ -168,7 +168,7 @@ Cada celda indica el máximo permitido. **—** significa denegar. El servidor d
 | Director de departamento | Ver y validar versión firmada | Ver | Ver | Generar y firmar | Autorizar generación | — | Solo su departamento, sin subir adjuntos. |
 | Unidad de Registro, operador SNIESE y entrega | Datos mínimos para registrar | — | Custodiar y ver | Ver | Registrar, notificar si está listo y entregar | Revisar y cotejar en ventanilla | Solo expedientes autorizados y entregas asignadas. |
 | Secretaría General, Vicerrectorado y Rectorado | — | — | — | — | Validar y firmar en la etapa asignada | — | Solo títulos pendientes de legalización y sus datos mínimos. |
-| Graduado | Ver estado propio | Visor propio | Ver si se habilita | Ver si corresponde | Visor propio | Designar, adjuntar y revocar | Gestionar su entrega personal o delegada. |
+| Consultar instrucciones y obtener el formato | Gestionar su entrega personal o delegada. |
 | Persona autorizada | — | — | — | — | — | Presentar su cédula original en ventanilla | Retirar en matriz tras el cotejo de identidad, sin cuenta en el portal. |
 
 No todos los actores necesitan descargar documentos originales. El acceso se limita a la función que desempeñan.
@@ -187,9 +187,9 @@ Estimación inicial para discutir, sin mediciones reales. Probabilidad e impacto
 |---|---|---|---|
 | [T1078](https://attack.mitre.org/techniques/T1078/) Cuenta legítima comprometida expone expedientes. | 2 × 3 = 6 | [M1032](https://attack.mitre.org/mitigations/M1032/) MFA para personal, sesiones breves y asignación individual. | Seguridad revisa accesos inusuales y revoca sesiones. |
 | [T1565.001](https://attack.mitre.org/techniques/T1565/001/) Alguien altera una carrera y provoca una certificación errónea. | 2 × 3 = 6 | [M1022](https://attack.mitre.org/mitigations/M1022/) Permisos mínimos, versiones y firmas verificadas antes de emitir. | Departamento bloquea la discrepancia y conserva ambas huellas. |
-| [T1040](https://attack.mitre.org/techniques/T1040/) Intercepción de la autorización firmada o de las copias de cédulas. | 2 × 3 = 6 | [M1041](https://attack.mitre.org/mitigations/M1041/) Cifrado de comunicaciones y validación del servidor. | Redes comprueba que el servicio rechace conexiones sin cifrar. |
+| [T1040](https://attack.mitre.org/techniques/T1040/) Intercepción de avisos o registros de entrega. | 2 × 3 = 6 | [M1041](https://attack.mitre.org/mitigations/M1041/) Cifrado de comunicaciones y validación del servidor. | Redes comprueba que el servicio rechace conexiones sin cifrar. |
 | [T1078](https://attack.mitre.org/techniques/T1078/) Una cuenta válida registra un título sin expediente autorizado. | 2 × 3 = 6 | Separar preparación, autorización y carga. Conciliar cada registro contra el lote firmado. | Registro revisa discrepancias y suspende la legalización afectada. |
-| Una persona presenta una autorización falsa o revocada. | 2 × 3 = 6 | Cotejar manualmente la firma y los datos de la autorización con las copias. Verificar la cédula original de quien retira y la vigencia de la autorización. | Registro bloquea la entrega y conserva el motivo. |
+| Una persona presenta una autorización falsa o revocada. | 2 × 3 = 6 | Cotejar presencialmente la firma y los datos de la autorización con las copias requeridas. Verificar la cédula original de quien retira y la vigencia de la autorización. | Registro bloquea la entrega y conserva el motivo. |
 | [T1190](https://attack.mitre.org/techniques/T1190/) Una debilidad del portal público expone datos. | 2 × 3 = 6 | Limitar el cotejo a respuestas mínimas, aplicar límites de consultas y separar el acceso público. | Redes verifica el aislamiento y Seguridad revisa los eventos. |
 | Un aviso revela datos personales a un destinatario incorrecto. | 2 × 2 = 4 | Aviso genérico, sin adjuntos, con consulta autenticada. | Registro revisa una muestra de avisos de prueba. |
 | Un servicio caído impide acreditar la graduación. | 2 × 2 = 4 | Cola de reintentos, respaldo aislado y canal de atención. | Operaciones ensaya recuperación sin duplicar emisiones. |
@@ -242,7 +242,7 @@ flowchart TB
 | Suscribir acta | Acta, versión del expediente y firmante. | El acta queda emitida solo con las tres firmas del art. 43. Registrar su fecha efectiva. |
 | Autorizar emisión | Expediente, versión, acta emitida y firmas previas. | Resolución con ID único firmada por Departamento. Rechazar si falta una validación. |
 | Legalizar y emitir | Resolución, versión esperada, registro conciliado y firmas de legalización. | Generar desde plantilla, confirmar la emisión una sola vez y caducar la constancia en la misma transacción. |
-| Solicitar entrega | Titular autenticado, título propio y modalidad. Para retiro delegado, datos de la persona autorizada, autorización firmada y copias de las cédulas. | Registro revisa los documentos manualmente. Avisar solo cuando se cumplan las condiciones del apartado 2.2. |
+| Registrar entrega | Operador de Registro autenticado, título disponible, punto de entrega, modalidad y resultado del cotejo presencial. | Registrar una sola recepción. Si retira un tercero, exigir revisión presencial favorable de la autorización y de su cédula original. |
 | Consultar vigencia | ID opaco del documento y usuario autorizado. | Estado actual, fecha y representación mínima. |
 | Autorizar consulta | Titular autenticado, segundo factor y documento propio vigente. | Emitir QR temporal vinculado a la versión vigente. |
 | Consultar documento por QR | Identificador opaco del documento o referencia temporal con datos declarados. | Devolver estado mínimo o resultado del cotejo sin exponer el expediente. |
@@ -262,6 +262,37 @@ En el prototipo, simular la fuente oficial y el registro con eventos ficticios. 
 **Qué firmar.** Incluir ID del expediente, versión, tipo de documento, identificador del firmante, rol, fecha, huellas de anexos, decisión e ID de resolución cuando exista. Vincular las etapas sucesivas por sus identificadores y mantener las suscripciones del acta sobre la misma versión. Cada responsable firma con su propia clave y cada firma se verifica por separado. Las tres firmas del acta son independientes y ninguna sustituye a otra. Proteger también los identificadores de algoritmo y clave. Una firma válida acredita integridad y vinculación a la clave. El cotejo con la fuente académica detecta información falsa desde el origen.
 
 **Cómo cambiar de algoritmo.** Encapsular firmar, verificar, cifrar y descifrar en un proveedor configurable. Mantener una lista permitida en servidor. Inventariar documentos y claves, probar el proveedor nuevo y emitir con la nueva versión. Mantener verificación histórica controlada con claves públicas y evidencia de tiempo. Ante compromiso o retiro inseguro, suspender confianza, evaluar alcance y volver a emitir según política. Probar la migración con documentos antiguos y nuevos antes de retirar claves. Revisar periódicamente [NIST FIPS 186-5](https://csrc.nist.gov/pubs/fips/186-5/final), [NIST CSWP 39](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final) y [OWASP sobre contraseñas](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
+
+**Proveedor compartido de firmas.** El expediente, la constancia, el acta, la resolución y el título usan las operaciones de `app/services/crypto_provider.py`. El QR consulta el resultado de la verificación del módulo emisor. La autenticación, el TOTP y el cifrado mantienen sus contratos específicos.
+
+| Operación | Comportamiento |
+|---|---|
+| `firmar(datos_canonicos, clave_id)` | Firma los bytes del documento y sus metadatos criptográficos. Devuelve un diccionario JSON con `algoritmo`, `clave_id`, `formato` y `firma` DER codificada en Base64. |
+| `verificar(datos_canonicos, evidencia)` | Recupera la clave pública identificada, aplica la política de algoritmos permitidos y comprueba la firma. Rechaza evidencia alterada, algoritmos desconocidos o claves no admitidas. |
+
+El adaptador de la demo usa ECDSA P-256 con SHA-256. El servidor asocia cada clave a un algoritmo. Para incorporar otro, registra el adaptador con `FIRMAS_ALGORITMOS` y asigna un identificador de clave nuevo en `FIRMAS_ALGORITMOS_POR_CLAVE`. Conserva las claves públicas y los adaptadores anteriores mientras la política permita verificar sus firmas. [NIST CSWP 39](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final).
+
+Genera una clave de prueba por firmante desde el contenedor. Los PEM se guardan junto a la base, en `firmas/privadas` y `firmas/publicas`, dentro del volumen de Compose. En una instalación local se almacenan en el directorio de datos de Flask. Para rotar una clave, crea un ID nuevo y conserva el PEM público anterior. Los PEM privados permanecen en el entorno local.
+
+```powershell
+docker compose up --build --wait
+docker compose exec app flask --app app crear-clave-firma-demo carrera-1
+docker compose exec app flask --app app crear-clave-firma-demo registro-1
+```
+
+En cada módulo, toma el ID de clave del firmante autenticado desde el servidor. Construye el documento con título, versión y campos del trámite según corresponda. Persiste el documento junto con la evidencia y reconstruye los mismos bytes para verificar. Comprueba también que el ID de clave pertenece al firmante esperado, porque la firma por sí sola no concede permisos.
+
+```python
+from app.services.crypto_provider import obtener_proveedor, serializar_documento
+
+documento = {"tipo": "acta", "id_expediente": "EXP-017", "version": 1, "firmante": "registro-demo"}
+datos = serializar_documento(documento)
+proveedor = obtener_proveedor()  # Dentro del contexto de Flask.
+evidencia = proveedor.firmar(datos, "registro-1")
+valida = proveedor.verificar(datos, evidencia)
+```
+
+El ejemplo muestra la llamada al proveedor. Los módulos de emisión añaden los campos del trámite indicados en «Qué firmar». Para cada tipo de documento, acuerden qué campos se firman y con qué formato antes de generar las primeras firmas. Las pruebas del proveedor cubren firma válida, alteraciones, rotación y selección del adaptador.
 
 **Evolución poscuántica para la exposición.** Explicar la migración a un sello institucional adicional con ML-DSA como trabajo futuro. La demo conserva las firmas clásicas de prueba. [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final).
 
@@ -429,7 +460,7 @@ Usar EXP-017 y un segundo expediente de otra persona, EXP-018. Por cada prueba a
 | El título está registrado, con la legalización pendiente. | La constancia sigue vigente y Registro no convoca a retiro. |
 | Termina la legalización de un título con registro conciliado. | La aplicación confirma la emisión y caduca la constancia en la misma transacción. |
 | El titular solicita retiro personal. | No carga autorización. Ventanilla pide su cédula y registra la recepción en matriz. |
-| El graduado adjunta la autorización firmada y las dos copias de cédulas. | Registro recibe la solicitud y la aprueba tras el cotejo manual. |
+| La persona autorizada presenta el formato firmado y los documentos en ventanilla. | Registro coteja la autorización y la cédula original, y registra el resultado. El portal carece de un formulario de carga de cédulas para este trámite. |
 | En ventanilla, la cédula original no coincide con la persona autorizada. | Registro bloquea la entrega y anota el motivo. |
 | El graduado revoca la autorización después del aviso. | Ventanilla bloquea la entrega a la persona designada y registra el motivo. |
 | El título queda disponible en matriz y la modalidad está habilitada. | Registro avisa una sola vez. La entrega se registra una sola vez con la identidad del receptor. |
@@ -454,7 +485,7 @@ Usar EXP-017 y un segundo expediente de otra persona, EXP-018. Por cada prueba a
 | Julio · `base-integracion` | Coordinar integración. Preparar el arranque con Compose, la base de datos, los expedientes, los estados, los datos de prueba y la auditoría. | Una copia limpia inicia con EXP-017 y EXP-018. Se puede reiniciar la demo sin compartir secretos. |
 | David · `acceso` | Implementar cuentas locales, sesiones, permisos, alta de Authenticator y validación TOTP. | Dos usuarios usan secretos distintos. Rechazar códigos repetidos, acceso ajeno y operaciones fuera del rol. |
 | Doménica · `expedientes` | Formularios de Carrera, revisión del expediente por Registro y autorización de la constancia por UREG y firmas. Proveer firma y verificación para 4 y 5. Versionar, devolver, corregir y volver a firmar. | Una corrección invalida las firmas anteriores y exige firmar otra vez. Cada firma identifica responsable, rol y versión. |
-| Jordy · `emision-retiro` | Acta, autorización de Departamento, registro simulado, conciliación, legalización, avisos y retiro en matriz con gestión de la autorización firmada. | Registro y legalización son hitos distintos. La constancia caduca al confirmar la emisión. Ventanilla coteja el original de la cédula y verifica que la autorización siga vigente. |
+| Jordy · `emision-retiro` | Acta, autorización de Departamento, registro simulado, conciliación, legalización, avisos y retiro presencial en matriz y registro del cotejo. | Registro y legalización son hitos distintos. La constancia caduca al confirmar la emisión. Ventanilla coteja el original de la cédula y verifica que la autorización siga vigente. |
 | Danny · `consulta-qr` | Implementar QR estable, cotejo temporal y pruebas de red local. Coordinar topología, demo con Compose y diapositivas. | El QR estable informa el estado del documento. El temporal funciona una sola vez y se puede revocar. |
 
 En el calendario y el diagrama, 1 es Julio, 2 es David, 3 es Doménica, 4 es Jordy y 5 es Danny. Cada integrante prepara una diapositiva de su módulo con una decisión, una evidencia y una prueba. Danny unifica el material, Julio prepara la entrega y David verifica los hashes desde otra copia.

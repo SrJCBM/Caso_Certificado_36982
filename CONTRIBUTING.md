@@ -18,7 +18,7 @@ Antes de implementar, lee los apartados 2, 4, 7 y 8 del README. Crea la rama asi
 
 | Integrante | Rama | Estado en main | Última entrega integrada | Evidencia y siguiente paso |
 |---|---|---|---|---|
-| Julio | `base-integracion` | Integrado | Arranque con verificación de salud, migraciones SQLite, bitácora común y CI. | [Ejecuciones de CI](https://github.com/SrJCBM/Caso_Certificado_36982/actions/workflows/ci.yml). Revisar las siguientes integraciones. |
+| Julio | `base-integracion` | Integrado | Arranque, migraciones, bitácora, CI y proveedor común de firma P-256 con pruebas. | [Ejecuciones de CI](https://github.com/SrJCBM/Caso_Certificado_36982/actions/workflows/ci.yml). Doménica y Jordy conectan sus documentos al contrato del README. |
 | David | `acceso` | Pendiente | — | Integrar sesiones, permisos y TOTP. |
 | Doménica | `expedientes` | Pendiente | — | Integrar expediente versionado, revisión por Registro y constancia UREG. |
 | Jordy | `emision-retiro` | Pendiente | — | Integrar acta, registro, legalización y entrega. |
@@ -36,6 +36,7 @@ Quien integra actualiza su fila en el mismo PR o commit. Usar «Integración par
 2. Preparar EXP-017 para el trámite completo y EXP-018 para probar restricciones de acceso. Mantener el comando de carga repetible.
 3. Acordar un registro de auditoría común con usuario, acción, expediente, fecha y resultado. Excluir códigos TOTP, contraseñas, copias de cédulas y referencias privadas de consulta.
 4. Registrar los Blueprints, revisar las integraciones y ensayar el caso completo desde Compose.
+5. Mantener `app/services/crypto_provider.py` y su contrato en la sección 4.1 del README. Verificar compatibilidad de firmas al integrar cambios de claves o algoritmos.
 
 **Entrega comprobable.** Desde una copia limpia, la aplicación arranca, carga ambos expedientes una sola vez y los conserva tras reiniciar.
 
@@ -57,7 +58,7 @@ Quien integra actualiza su fila en el mismo PR o commit. Usar «Integración par
 1. Crear las pantallas para registrar el informe de Carrera y conformar el expediente desde Secretaría Académica. Usar datos ficticios.
 2. Conservar el historial de versiones y las evidencias. Una corrección crea una versión nueva y obliga a revisar de nuevo los datos afectados.
 3. Implementar la bandeja para que el Técnico de Registro revise la versión firmada y documente su decisión. Tras una revisión favorable, un firmante UREG habilitado puede emitir la constancia. El acta puede avanzar en paralelo.
-4. Compartir con Jordy la versión aprobada y el mecanismo de firma de prueba. Compartir con Danny el identificador y estado de la constancia.
+4. Usar `obtener_proveedor()` y `serializar_documento()` para firmar versiones del expediente y constancias. Guardar la evidencia con cada versión y comprobar el firmante esperado al verificar. Compartir con Jordy la versión aprobada y con Danny el estado y el resultado de la verificación de la constancia.
 
 **Entrega comprobable.** Un expediente observado deja la constancia pendiente. Aprobar la versión firmada permite emitirla. La aprobación anterior no autoriza una constancia sobre una versión corregida.
 
@@ -65,10 +66,10 @@ Quien integra actualiza su fila en el mismo PR o commit. Usar «Integración par
 
 **Rama:** `emision-retiro`. Archivos sugeridos en `app/routes/emision.py`, `app/services/emision.py` y `app/templates/emision/`.
 
-1. Implementar el acta y sus tres suscripciones institucionales según el modelo de la demo. Vincular la autorización de Departamento a una resolución y una versión exacta.
+1. Usar `obtener_proveedor()` y `serializar_documento()` para firmar el acta, la resolución y el título. Guardar cada evidencia con la versión aprobada y verificar la clave esperada de cada firmante. Compartir el estado y el resultado de la verificación del título con Danny.
 2. Separar la preparación y la autorización del lote, simular su registro en SNIESE y conciliar el resultado. Una discrepancia bloquea la legalización del título afectado.
 3. Completar la legalización después del registro. Actualizar en la misma transacción la emisión del título y la caducidad de la constancia.
-4. Implementar el aviso de retiro en matriz, con dos rutas. El titular presenta su cédula. Para retiro delegado, Registro revisa la autorización firmada y las copias de ambas cédulas, coteja la cédula original de quien retira y registra una sola entrega.
+4. Implementar el aviso de disponibilidad y el cierre presencial en matriz. Para retiro delegado, facilitar el formato y registrar solo el resultado del cotejo realizado por Registro. Mantener la autorización y las copias en la vía presencial. Usar referencias ficticias en la demo. Sedes y token de retiro quedan como alternativas de análisis.
 
 **Entrega comprobable.** Un acta incompleta no habilita la autorización. Si el registro falla, la constancia no caduca por ese rechazo. Una autorización revocada bloquea la entrega al tercero.
 

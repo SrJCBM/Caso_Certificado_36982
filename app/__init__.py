@@ -8,6 +8,7 @@ from flask import Flask
 from . import db
 from .routes import consulta
 from .routes.home import bp as home_bp
+from .services import crypto_provider
 
 
 def create_app(test_config=None):
@@ -18,6 +19,7 @@ def create_app(test_config=None):
         app.config.update(test_config)
 
     db.init_app(app)
+    crypto_provider.init_app(app)
     app.register_blueprint(home_bp)
     consulta.init_app(app)
     with app.app_context():
