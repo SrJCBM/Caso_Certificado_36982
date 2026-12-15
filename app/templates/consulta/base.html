@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>{% block titulo %}Verificador{% endblock %} · Prototipo de titulación ESPE</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='consulta/consulta.css') }}">
+</head>
+<body>
+  <header>
+    <strong>Prototipo de titulación ESPE</strong>
+    <span class="aviso">Datos ficticios · resultado simulado</span>
+  </header>
+  <main>
+    {% with mensajes = get_flashed_messages() %}
+      {% for mensaje in mensajes %}<p class="flash" role="status">{{ mensaje }}</p>{% endfor %}
+    {% endwith %}
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer>
+    Este verificador es parte de un prototipo académico. Para una consulta oficial use la
+    <a href="https://titulos-edusuperior.minedec.gob.ec/consulta-titulos-web/faces/vista/consulta/inicio.xhtml" rel="noopener noreferrer">consulta de títulos</a>.
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

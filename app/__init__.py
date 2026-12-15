@@ -6,6 +6,7 @@ from pathlib import Path
 from flask import Flask
 
 from . import db
+from .routes import consulta
 from .routes.home import bp as home_bp
 
 
@@ -18,6 +19,7 @@ def create_app(test_config=None):
 
     db.init_app(app)
     app.register_blueprint(home_bp)
+    consulta.init_app(app)
     with app.app_context():
         db.init_schema()
 

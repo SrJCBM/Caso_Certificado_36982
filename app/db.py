@@ -8,7 +8,12 @@ from flask import current_app, g
 from flask.cli import with_appcontext
 
 
-MIGRATIONS = ("sql/schema.sql", "sql/auditoria.sql")
+MIGRATIONS = (
+    "sql/schema.sql",
+    "sql/auditoria.sql",
+    "sql/consulta_documentos.sql",
+    "sql/consulta_permisos.sql",
+)
 
 
 def get_db():

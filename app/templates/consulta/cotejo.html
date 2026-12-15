@@ -1,0 +1,40 @@
+{% extends "consulta/base.html" %}
+{% block titulo %}Cotejar datos{% endblock %}
+{% block contenido %}
+<h1>Cotejar datos de un documento</h1>
+{% if resultado is none %}
+<p>Ingrese los datos que recibió del titular. La consulta se puede usar <strong>una sola vez</strong> y vence a los cinco minutos de generarse. Abrir esta página no la consume.</p>
+<form method="post" action="{{ url_for('consulta.cotejo') }}" id="form-cotejo">
+  <input type="hidden" name="referencia" id="referencia">
+  <p id="sin-referencia" class="resultado error" hidden>El enlace no contiene una referencia de consulta. Escanee de nuevo el QR temporal.</p>
+  <label for="nombre">Nombre completo del titular</label>
+  <input id="nombre" name="nombre" autocomplete="off" maxlength="200" required>
+  <label for="programa">Programa o carrera</label>
+  <input id="programa" name="programa" autocomplete="off" maxlength="200" required>
+  <label for="identificador">Identificador impreso en el documento</label>
+  <input id="identificador" name="identificador" autocomplete="off" maxlength="64" required>
+  <button type="submit">Cotejar</button>
+</form>
+{% elif not resultado.disponible %}
+<section class="resultado error" aria-live="polite">
+  <h2>Consulta no disponible</h2>
+  <p>La consulta venció, fue anulada por el titular o ya se utilizó. Solicite un QR nuevo. Fecha de consulta: {{ consultado }}.</p>
+</section>
+{% elif resultado.coincide %}
+<section class="resultado ok" aria-live="polite">
+  <h2>Los datos coinciden</h2>
+  <dl>
+    <dt>Documento</dt><dd>{{ consulta_tipos[resultado.tipo] }}</dd>
+    <dt>Emisor</dt><dd>{{ resultado.emisor }}</dd>
+    <dt>Fecha de comprobación</dt><dd>{{ consultado }}</dd>
+  </dl>
+  <p class="nota">Coincidencia simulada sobre la versión firmada vigente. El cotejo cubre solo los datos ingresados y no autentica una captura completa del documento.</p>
+</section>
+{% else %}
+<section class="resultado error" aria-live="polite">
+  <h2>No se pudo validar</h2>
+  <p>Los datos no coinciden con la versión vigente del documento o la evidencia no está disponible. La consulta quedó utilizada. Fecha de consulta: {{ consultado }}.</p>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='consulta/cotejo.js') }}"></script>{% endblock %}

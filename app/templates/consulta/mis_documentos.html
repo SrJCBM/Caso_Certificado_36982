@@ -1,0 +1,43 @@
+{% extends "consulta/base.html" %}
+{% block titulo %}Mis documentos{% endblock %}
+{% block contenido %}
+<h1>Mis documentos</h1>
+{% if consulta_demo %}
+<form method="post" action="{{ url_for('consulta.demo_salir') }}" class="en-linea">
+  <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
+  <span>Sesión de prueba: {{ titular }}</span> <button type="submit">Salir</button>
+</form>
+{% endif %}
+{% for item in documentos %}
+<section class="documento">
+  <div>
+    <h2>{{ consulta_tipos[item.tipo] }}</h2>
+    <p>Estado: <strong>{{ item.etiqueta }}</strong> · versión {{ item.doc.version }}</p>
+    <p>Identificador: {{ item.doc.identificador_visible }}</p>
+    <p>Código de verificación: <code>{{ item.codigo }}</code></p>
+    {% if item.compartible %}
+    <a class="boton" href="{{ url_for('consulta.compartir', codigo=item.codigo) }}">Compartir verificación</a>
+    {% else %}
+    <p class="nota">Solo se puede compartir un documento vigente o emitido.</p>
+    {% endif %}
+  </div>
+  <figure>
+    {{ item.qr }}
+    <figcaption>QR estable: muestra solo el estado.</figcaption>
+  </figure>
+</section>
+{% else %}
+<p>No hay documentos disponibles para esta cuenta.</p>
+{% endfor %}
+
+<h2>Consultas temporales activas</h2>
+{% for permiso in permisos %}
+<form method="post" action="{{ url_for('consulta.revocar', permiso_id=permiso.id) }}" class="en-linea">
+  <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
+  <span>{{ consulta_tipos[permiso.tipo] }} · vence {{ permiso.expira_epoch | hora_local }}</span>
+  <button type="submit">Anular</button>
+</form>
+{% else %}
+<p>No hay consultas temporales activas.</p>
+{% endfor %}
+{% endblock %}

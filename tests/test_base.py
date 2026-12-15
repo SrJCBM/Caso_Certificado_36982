@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from app import create_app
-from app.db import get_db
+from app.db import MIGRATIONS, get_db
 from app.services.auditoria import registrar_evento
 
 
@@ -50,7 +50,7 @@ class BaseTests(unittest.TestCase):
 
         with self.create_app().app_context():
             connection = get_db()
-            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], len(MIGRATIONS))
             self.assertEqual(connection.execute("SELECT id FROM expedientes").fetchone()[0], "EXP-099")
             self.assertEqual(connection.execute("SELECT count(*) FROM auditoria").fetchone()[0], 0)
 

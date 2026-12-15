@@ -8,3 +8,5 @@ instance/
 *.sqlite3*
 *.pem
 *.key
+alta-totp-*.svg
+consulta_demo.json
