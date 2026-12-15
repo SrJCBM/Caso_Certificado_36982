@@ -1,0 +1,17 @@
+# Proxy HTTPS de la demo en LAN. Certificado de una CA local de Caddy:
+# confiar en su raíz en el dispositivo de prueba durante la demostración.
+{
+	auto_https disable_redirects
+	default_sni {$CASE36982_LAN_HOST}
+}
+
+https://{$CASE36982_LAN_HOST}:443 {
+	tls internal
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=300"
+		-Server
+	}
+	# Caddy reemplaza las cabeceras X-Forwarded-* que envía el cliente.
+	reverse_proxy app:8080
+}

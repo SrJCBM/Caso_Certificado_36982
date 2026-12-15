@@ -315,6 +315,8 @@ El diseño toma como referencias [Google Authenticator](https://support.google.c
 
 ### 5.1. Demo en una laptop con Docker Compose
 
+El montaje HTTPS de consulta y sus instrucciones están en la [guía del módulo QR](docs/consulta-qr.md#4-escaneo-desde-el-teléfono). Para la prueba local, el proxy publica únicamente en la IP indicada y la aplicación se mantiene en la red interna de Compose.
+
 El plan de implementación usa un servicio `app` para el monolito y SQLite en un volumen privado. Ese volumen conserva la base y los adjuntos de prueba entre reinicios. Las claves se generan para el entorno local y se suministran fuera del repositorio. Authenticator corre en el teléfono y la aplicación verifica los TOTP localmente.
 
 | Modalidad | Puerto publicado | Recorrido |

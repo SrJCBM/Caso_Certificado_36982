@@ -1,0 +1,27 @@
+:root { font-family: system-ui, sans-serif; color: #1b1f24; background: #f6f7f9; line-height: 1.5; }
+body { margin: 0; }
+header, footer { padding: .75rem 1.25rem; background: #123553; color: #fff; display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+footer { display: block; background: transparent; color: #555; font-size: .875rem; max-width: 46rem; margin: 0 auto; }
+footer a { color: #286393; }
+.aviso { background: #fff0df; color: #492300; padding: .125rem .5rem; border-radius: .25rem; font-size: .875rem; }
+main { max-width: 46rem; margin: 0 auto; padding: 1rem 1.25rem 2rem; }
+label { display: block; margin-top: .75rem; font-weight: 600; }
+input, select { width: 100%; max-width: 28rem; padding: .5rem; font: inherit; border: 1px solid #8a94a0; border-radius: .25rem; box-sizing: border-box; }
+button, .boton { margin-top: .75rem; padding: .5rem 1rem; font: inherit; background: #286393; color: #fff; border: 0; border-radius: .25rem; cursor: pointer; text-decoration: none; display: inline-block; }
+button:disabled { background: #8a94a0; cursor: not-allowed; }
+.en-linea { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin: .5rem 0; }
+.en-linea button { margin-top: 0; }
+.resultado { margin-top: 1.25rem; padding: 1rem; border-radius: .375rem; border-left: .375rem solid; background: #fff; }
+.resultado.ok { border-color: #247661; }
+.resultado.error { border-color: #b3261e; }
+.resultado.advertencia { border-color: #b85a16; }
+.flash { background: #dceeff; padding: .5rem .75rem; border-radius: .25rem; }
+.nota { color: #555; font-size: .9rem; }
+.documento { display: flex; gap: 1rem; justify-content: space-between; flex-wrap: wrap; background: #fff; padding: 1rem; border-radius: .375rem; margin: 1rem 0; }
+figure { margin: 0; text-align: center; }
+figcaption { font-size: .8rem; color: #555; }
+.qr-grande svg { width: 18rem; height: auto; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+code { overflow-wrap: anywhere; }
