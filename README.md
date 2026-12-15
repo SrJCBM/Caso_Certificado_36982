@@ -14,7 +14,8 @@ Esta guía organiza el análisis de cinco integrantes. Los diagramas son propues
 | Portafolio para titulación | Secretario Académico, con la Unidad de Registro | Reunir el récord, el acta y los requisitos en los tres días siguientes a la emisión del acta. | Arts. 43 y 44. |
 | Resolución de autorización | Director de departamento | Revisar las firmas, el acta y la versión, y autorizar la emisión con un ID único, sin cargar documentos. | Enunciado del caso. No consta en los arts. 41 a 45. |
 | Título universitario | Autoridad institucional competente | Otorgar el título académico. | Firmantes pendientes. |
-| Registro SNIESE y entrega | Unidad de Registro | Registrar el título en SENESCYT, conservar la evidencia y dejar constancia de la recepción por el graduado. | Arts. 43, 44 y 74, por inferencia. |
+| Registro SNIESE y entrega | Unidad de Registro | Registrar el título en SENESCYT, avisar al graduado si está listo, entregarlo en persona y dejar constancia de la recepción. | Arts. 43, 44 y 74, por inferencia. |
+| Documento notarizado | Lo carga el graduado y lo revisa Secretaría Académica. | Solicitar la entrega del título sin viajar para consultar el estado. | Reglamento institucional indicado por el equipo. Falta citar el artículo. |
 
 Los artículos citados corresponden al [Reglamento Interno de Régimen Académico y de Estudiantes de la ESPE, resolución ESPE-HCU-RES-2024-059](https://usgn.espe.edu.ec/wp-content/uploads/2024/07/OR-2024-059-RRA-CODIFICADO.pdf). La tabla es la propuesta funcional del equipo. SENESCYT no impone esta distribución de cargos.
 
@@ -31,7 +32,8 @@ Cada respuesta indica su origen: **Confirmado** por el reglamento de la ESPE, **
 - [ ] **¿El certificado institucional final es el propio título o un documento adicional?** Pendiente. El reglamento solo regula el título. Decisión de trabajo: el «certificado» que genera Departamento se modela como la resolución de autorización con ID único, y el documento final es el título.
 - [ ] **¿Bienestar Estudiantil tiene competencia para emitir la constancia temporal?** Pendiente. El reglamento solo menciona a la Unidad de Bienestar Universitario para adaptaciones curriculares. La constancia proviene del enunciado.
 - [x] **¿La constancia temporal caduca con la emisión del título o con su registro?** Definido por el enunciado. Caduca al emitirse el título, aunque el registro en el SNIESE llegue después.
-- [ ] **¿El poder notarizado se exige para todos los retiros o solamente para terceros?** Pendiente. El reglamento no regula el retiro por apoderado. El art. 44 exige la constancia de recepción por parte del graduado. Decisión de trabajo: pedir el poder solo cuando retira un tercero.
+- [x] **¿El documento notarizado se exige para todos los retiros o solamente para terceros?** Definido por el equipo. Todo graduado carga el documento notarizado para solicitar la entrega, y el retiro es personal en la universidad. Falta citar el artículo del reglamento institucional. El reglamento de régimen académico solo menciona la copia notariada del título de bachiller (art. 44, literal d). El art. 44 exige además la constancia de recepción por parte del graduado.
+- [ ] **¿Qué unidad revisa el documento notarizado?** Pendiente. Decisión de trabajo: Secretaría Académica, porque el art. 44 le encarga verificar la documentación del portafolio. La Unidad de Registro avisa si el título está listo y realiza la entrega.
 - [ ] **¿Qué unidad realiza la carga en el SNIESE y conserva la evidencia de registro?** Respaldo parcial. El art. 43 encarga el portafolio a «la Unidad encargada del registro» desde la emisión del acta. El art. 44 encarga a la Unidad de Registro archivar el título con la constancia de recepción. El art. 74 le atribuye el registro y la emisión del título en posgrado. Decisión de trabajo: la Unidad de Registro. Confirmar quién tiene el usuario institucional del SNIESE.
 
 ### Primera reunión del equipo
@@ -80,8 +82,8 @@ flowchart TD
 
 - **Director de carrera.** Registra el expediente, informa el cumplimiento académico (art. 41) y firma cada versión. También suscribe el acta.
 - **Bienestar Estudiantil.** Verifica los requisitos de su competencia y firma la constancia temporal. No modifica el expediente.
-- **Secretario Académico.** Revisa el cumplimiento y la legalidad de los requisitos, elabora el acta consolidada y la suscribe (arts. 41 y 43).
-- **Director de la Unidad de Registro.** Suscribe el acta. La Unidad de Registro la custodia, estructura el portafolio con Secretaría Académica, registra el título en el SNIESE y gestiona la entrega.
+- **Secretario Académico.** Revisa el cumplimiento y la legalidad de los requisitos, elabora el acta consolidada y la suscribe (arts. 41 y 43). En el apartado 2.2 revisa el documento notarizado que carga el graduado.
+- **Director de la Unidad de Registro.** Suscribe el acta. La Unidad de Registro la custodia, estructura el portafolio con Secretaría Académica, registra el título en el SNIESE, avisa al graduado si el título está listo y lo entrega en persona.
 - **Director de departamento.** Revisa las firmas, el acta y la versión. Firma la resolución de autorización con ID único sin cargar documentos.
 
 No hay un verificador independiente. Cada firma es la evidencia de una verificación y queda vinculada al responsable, al rol, a la fecha y a la huella de la versión firmada. Departamento genera la resolución desde una plantilla controlada. Impedir que adjunte un documento arbitrario evita que sustituya el contenido aprobado.
@@ -90,29 +92,45 @@ No hay un verificador independiente. Cada firma es la evidencia de una verificac
 
 ### 2.2. Vigencia, registro y retiro
 
-Este flujo distingue tres eventos. La emisión del título hace caducar la constancia temporal, aunque el registro llegue después. El registro en el SNIESE es un evento posterior que debe comprobarse. El retiro requiere el registro confirmado y los requisitos institucionales de entrega.
+Este flujo tiene dos partes que avanzan en paralelo. La primera recoge los eventos oficiales: la emisión del título hace caducar la constancia temporal, aunque el registro llegue después, y el registro en el SNIESE se comprueba por separado. La segunda es la solicitud de entrega. El graduado no viaja para preguntar: carga el documento notarizado desde el portal, se revisa a distancia y la unidad encargada de la emisión le avisa si el título está listo. Solo se acerca a la universidad cuando tiene la certeza de que lo recibirá.
 
 ```mermaid
 flowchart TD
-  A["Autoridad competente emite el título"] --> B["Registrar fecha efectiva y caducar la constancia en una transacción"]
-  B --> C["Unidad de Registro registra el título en el SNIESE"]
-  C --> D{"¿Registro confirmado?"}
-  D -->|No| E["Mantener la entrega bloqueada y corregir inconsistencias"]
-  E --> C
-  D -->|Sí| F["Notificar al graduado y habilitar el visor con marca de agua"]
-  F --> G{"¿Retira el titular?"}
-  G -->|Sí| H["Verificar la identidad del titular"]
-  G -->|No| I["Graduado carga el poder notarizado en cuarentena"]
-  I --> J{"¿Archivo seguro y representación válida?"}
-  J -->|No| K["Pedir subsanación por el portal"]
-  K --> I
-  J -->|Sí| L["Unidad de Registro verifica al apoderado"]
-  H --> M["Registrar entrega única con constancia de recepción"]
-  L --> M
-  M --> N(["Cerrar trámite"])
+  subgraph REG["Emisión y registro"]
+    A["Autoridad competente emite el título"] --> B["Registrar fecha efectiva y caducar la constancia en una transacción"]
+    B --> C["Unidad de Registro registra el título en el SNIESE"]
+    C --> D{"¿Registro confirmado?"}
+    D -->|No| E["Corregir inconsistencias y volver a registrar"]
+    E --> C
+    D -->|Sí| F["Marcar el título como listo para entrega"]
+  end
+  subgraph ENT["Solicitud y entrega"]
+    G["Graduado solicita la entrega y carga el documento notarizado"] --> H["Cuarentena y análisis del archivo"]
+    H --> I["Secretaría Académica revisa el documento"]
+    I --> J{"¿Documento válido?"}
+    J -->|No| K["Notificar observaciones por el portal"]
+    K --> G
+    J -->|Sí| L{"¿Título listo para entrega?"}
+    L -->|No| M["Unidad de Registro notifica que aún no está listo y el motivo"]
+    M --> N["Mantener la solicitud abierta"]
+    L -->|Sí| O["Unidad de Registro notifica que puede retirarlo"]
+    O --> P["Graduado acude a la universidad"]
+    P --> Q["Verificar identidad y cotejar el documento notarizado"]
+    Q --> R["Registrar entrega única con constancia de recepción"]
+    R --> S(["Cerrar trámite"])
+  end
+  F -.->|Cambio de estado| L
+  N -.->|Espera el cambio de estado| L
 ```
 
-El poder notarizado no es un requisito universal. Pedirlo solo cuando retira un tercero es una decisión de trabajo pendiente de confirmación. El art. 44 asigna a la Unidad de Registro la constancia de recepción del título. Confirmar si también atiende el retiro. No conceder acceso al poder desde las bandejas académicas.
+**Reglas de la entrega**
+
+- El documento notarizado es obligatorio para solicitar la entrega, y el retiro es personal en la universidad, según el reglamento institucional que indicó el equipo. Falta citar el artículo. El reglamento de régimen académico solo menciona la copia notariada del título de bachiller dentro del portafolio (art. 44, literal d).
+- Secretaría Académica revisa el documento porque el art. 44 le encarga verificar el contenido y la legalidad de la documentación del portafolio. Confirmar si es la unidad correcta.
+- La Unidad de Registro, como encargada de la emisión, envía los dos avisos: «aún no está listo», con el motivo, y «puede retirarlo». Ninguno incluye datos académicos. Ambos remiten al portal.
+- El aviso «puede retirarlo» solo se envía si el documento fue aprobado **y** el registro en el SNIESE está confirmado. Si el título queda listo después de aprobar el documento, el aviso sale automáticamente con el cambio de estado.
+- En la ventanilla se verifica la identidad del titular y se coteja el documento físico con el que se cargó. La entrega se registra una sola vez y deja la constancia de recepción que exige el art. 44.
+- El documento notarizado solo es accesible para Secretaría Académica, para la revisión, y para la Unidad de Registro, para el cotejo en ventanilla. Las bandejas académicas no lo ven.
 
 **Reglas de estado**
 
@@ -132,22 +150,22 @@ Antes de implementar, documentar por fila la base de legitimación aplicable del
 | ID interno, nombre y programa | Vincular al graduado desde el sistema académico. | Cédula completa en avisos o enlaces. | Según tabla de archivo académico. |
 | Estado de requisitos y referencia al acta | Demostrar elegibilidad desde la fuente oficial. | Historial de notas completo si basta el estado. | Conservar evidencia exigida y eliminar copias de trabajo. |
 | Resolución, versión, huella y firma | Reconstruir quién avaló qué contenido. | Adjuntos originales en el visor o en correos. | Preservar con evidencia de validación para rectificaciones. |
-| Poder y datos del representante | Autorizar el retiro delegado. | Acceso desde las bandejas académicas. | Restringir tras la entrega y depurar conforme a archivo y reclamaciones. |
+| Documento notarizado | Solicitar la entrega del título y cotejarlo en ventanilla. | Acceso desde las bandejas académicas o en avisos. | Restringir tras la entrega y depurar conforme a archivo y reclamaciones. |
 | ID de actor, acción, hora y resultado | Investigar accesos y cambios. | Contraseñas, tokens y contenido de archivos en registros. | Periodo justificado por riesgo, con preservación por incidente. |
 
 ### 3.2. Permisos efectivos por rol
 
 Cada celda indica el máximo permitido. **—** significa denegar. El servidor debe comprobar identidad, red, pertenencia o asignación, etapa y versión en cada solicitud. La interfaz solo refleja esos permisos.
 
-| Actor | Expediente | Constancia temporal | Acta consolidada | Resolución | Título | Poder | Motivo y alcance |
+| Actor | Expediente | Constancia temporal | Acta consolidada | Resolución | Título | Documento notarizado | Motivo y alcance |
 |---|---|---|---|---|---|---|---|
 | Director de carrera | Crear, corregir y firmar | Estado | Revisar y suscribir | Estado y motivo de devolución | Estado | — | Solo su carrera y alumnos asignados. |
 | Bienestar Estudiantil | Ver requisitos mínimos | Generar y firmar | Estado | — | Estado | — | Acreditar la situación transitoria. |
-| Secretario Académico | Ver versión firmada | Ver | Elaborar y suscribir | Estado | Estado | — | Verificar requisitos y legalidad de su carrera. |
+| Secretario Académico | Ver versión firmada | Ver | Elaborar y suscribir | Estado | Estado | Revisar y validar | Verificar requisitos y legalidad de su carrera. |
 | Director de la Unidad de Registro | Ver versión firmada | Estado | Suscribir | Estado | Estado | — | Avalar el acta. |
 | Director de departamento | Ver y validar versión firmada | Ver | Ver | Generar y firmar | Autorizar generación | — | Solo su departamento, sin subir adjuntos. |
-| Unidad de Registro, operador SNIESE y entrega | Datos mínimos para registrar | — | Custodiar y ver | Ver | Registrar y entregar | Ver y validar | Solo expedientes autorizados y retiros asignados. |
-| Graduado | Ver estado propio | Visor propio | Ver si se habilita | Ver si corresponde | Visor propio | Cargar el propio | Consultar y gestionar su retiro. |
+| Unidad de Registro, operador SNIESE y entrega | Datos mínimos para registrar | — | Custodiar y ver | Ver | Registrar, notificar si está listo y entregar | Ver estado y cotejar en ventanilla | Solo expedientes autorizados y entregas asignadas. |
+| Graduado | Ver estado propio | Visor propio | Ver si se habilita | Ver si corresponde | Visor propio | Cargar el propio y ver observaciones | Solicitar la entrega y retirar en persona. |
 
 No todos los actores necesitan descargar documentos originales. El acceso se limita a la función que desempeñan.
 
@@ -165,7 +183,7 @@ Estimación inicial para discutir, sin mediciones reales. Probabilidad e impacto
 |---|---|---|---|
 | [T1078](https://attack.mitre.org/techniques/T1078/) Cuenta legítima comprometida expone expedientes. | 2 × 3 = 6 | [M1032](https://attack.mitre.org/mitigations/M1032/) MFA para personal, sesiones breves y asignación individual. | Seguridad revisa accesos inusuales y revoca sesiones. |
 | [T1565.001](https://attack.mitre.org/techniques/T1565/001/) Alguien altera una carrera y provoca una certificación errónea. | 2 × 3 = 6 | [M1022](https://attack.mitre.org/mitigations/M1022/) Permisos mínimos, versiones y firmas verificadas antes de emitir. | Departamento bloquea la discrepancia y conserva ambas huellas. |
-| [T1040](https://attack.mitre.org/techniques/T1040/) Intercepción de datos del apoderado. | 2 × 3 = 6 | [M1041](https://attack.mitre.org/mitigations/M1041/) Cifrado de comunicaciones y validación del servidor. | Redes comprueba que el servicio rechace conexiones sin cifrar. |
+| [T1040](https://attack.mitre.org/techniques/T1040/) Intercepción del documento notarizado o de los datos de identidad. | 2 × 3 = 6 | [M1041](https://attack.mitre.org/mitigations/M1041/) Cifrado de comunicaciones y validación del servidor. | Redes comprueba que el servicio rechace conexiones sin cifrar. |
 | Un aviso revela datos personales a un destinatario incorrecto. | 2 × 2 = 4 | Aviso genérico, sin adjuntos, con consulta autenticada. | Bienestar revisa una muestra de avisos de prueba. |
 | Un servicio caído impide acreditar la graduación. | 2 × 2 = 4 | Cola de reintentos, respaldo aislado y canal de atención. | Operaciones ensaya recuperación sin duplicar emisiones. |
 
@@ -216,6 +234,7 @@ flowchart TB
 | Suscribir acta | Acta, versión del expediente y firmante. | El acta queda emitida solo con las tres firmas del art. 43. Registrar su fecha efectiva. |
 | Autorizar emisión | Expediente, versión, acta emitida y firmas previas. | Resolución con ID único firmada por Departamento. Rechazar si falta una validación. |
 | Emitir | Referencia a la resolución y versión esperada. | Revalidar dentro de la transacción. Generar desde la plantilla. |
+| Solicitar entrega | Titular autenticado, título propio y documento notarizado. | Archivo en cuarentena y revisión de Secretaría Académica. Aviso «aún no está listo» con motivo o «puede retirarlo» solo con documento aprobado y registro confirmado. |
 | Consultar vigencia | ID opaco del documento y usuario autorizado. | Estado actual, fecha y representación mínima. |
 | Autorizar consulta | Titular autenticado, segundo factor y título propio registrado. | Emitir QR temporal vinculado a la versión vigente. |
 | Validar título | Referencia temporal y datos declarados por el tercero. | Informar coincidencia o imposibilidad de validar sin revelar el expediente. |
@@ -386,7 +405,11 @@ Usar EXP-017 y un segundo expediente de otra persona, EXP-018. Por cada prueba a
 | Departamento procesa dos veces la misma autorización. | Existe un solo título vinculado a la resolución. |
 | Se confirma la emisión del título. | La constancia temporal caduca. |
 | Se registra el título en SNIESE. | Se almacena el resultado del registro. |
-| Se intenta entregar un título sin registro confirmado. | El sistema bloquea la entrega. |
+| El graduado carga un documento notarizado ilegible o incorrecto. | Secretaría Académica registra observaciones y la solicitud no avanza. |
+| El documento se aprueba y el registro en SNIESE sigue pendiente. | El graduado recibe el aviso «aún no está listo» con el motivo. No se le cita. |
+| Se confirma el registro con la solicitud ya aprobada. | Se envía automáticamente el aviso «puede retirarlo». |
+| Se intenta entregar un título sin registro confirmado o sin documento aprobado. | El sistema bloquea la entrega. |
+| El graduado retira el título en ventanilla. | Se coteja el documento, se registra una sola entrega y queda la constancia de recepción. |
 | El titular de EXP-017 intenta consultar EXP-018 o un firmante pide el original. | Ambos reciben una denegación sin información del otro expediente ni enlace de descarga. |
 | Solo en red segmentada, un graduado intenta llegar al portal interno o a la base. | El firewall deniega. Un administrativo autorizado por VPN puede abrir su bandeja. |
 | Cambia la clave de firma. | Se identifica la clave nueva y se verifica la evidencia histórica conforme a la política. |
@@ -407,7 +430,7 @@ Usar EXP-017 y un segundo expediente de otra persona, EXP-018. Por cada prueba a
 | 1 · `codex/base` | Coordinar integración. Crear arranque, base de datos, expedientes, estados, datos de prueba, transacciones y auditoría. | Una copia limpia inicia con EXP-017 y EXP-018. Se puede reiniciar la demo sin compartir secretos. |
 | 2 · `codex/acceso` | Implementar cuentas locales, sesiones, permisos, alta de Authenticator y validación TOTP. | Dos usuarios usan secretos distintos. Rechazar códigos repetidos, acceso ajeno y operaciones fuera del rol. |
 | 3 · `codex/expedientes` | Formularios de Carrera, verificación de Bienestar y firmas. Proveer firma y verificación para 4 y 5. Versionar, devolver, corregir y volver a firmar. | Una corrección invalida las firmas anteriores y exige firmar otra vez. Cada firma identifica responsable, rol y versión. |
-| 4 · `codex/emision` | Acta consolidada con tres suscripciones, autorización, generación del título, registro simulado, caducidad, visor y retiro. | Un acta incompleta impide autorizar. Una alteración bloquea la emisión. El evento de título caduca la temporal. El registro habilita el retiro sujeto a validación. |
+| 4 · `codex/emision` | Acta consolidada con tres suscripciones, autorización, generación del título, registro simulado, caducidad, visor, solicitud de entrega con documento notarizado, avisos y retiro. | Un acta incompleta impide autorizar. Una alteración bloquea la emisión. El evento de título caduca la temporal. El aviso «puede retirarlo» exige documento aprobado y registro confirmado. |
 | 5 · `codex/consulta` | Implementar permiso QR, cotejo y pruebas de red local. Coordinar topología y diapositivas. | El QR funciona una vez, vence y se puede revocar. Un tercero no recibe el original ni datos adicionales. |
 
 Cada persona entrega también una diapositiva de su módulo con una decisión, una captura real o un diagrama y una prueba. La persona 5 unifica el material. La persona 1 prepara el paquete final y la 2 verifica los hashes desde otra copia.
