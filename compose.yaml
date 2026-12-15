@@ -5,6 +5,7 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       CASE36982_CONSULTA_DEMO: ${CASE36982_CONSULTA_DEMO:-0}
+      CASE36982_EXPEDIENTES_DEMO: ${CASE36982_EXPEDIENTES_DEMO:-0}
       CASE36982_URL_BASE: ${CASE36982_URL_BASE:-}
     volumes:
       - datos:/data

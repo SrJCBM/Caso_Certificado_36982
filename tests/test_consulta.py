@@ -307,6 +307,8 @@ class ConsultaDemoTests(unittest.TestCase):
         reloj = Reloj()
         app = create_app({"TESTING": True, "DATABASE": Path(workspace.name) / "d.sqlite3",
                           "CONSULTA_DEMO": True, "CONSULTA_RELOJ": reloj})
+        # Expedientes registra la constancia real. Esta prueba recorre solo el simulador.
+        app.extensions["consulta.proveedores"]["constancia"] = consulta_demo._proveedor("constancia")
         runner = app.test_cli_runner()
         self.assertNotEqual(runner.invoke(args=["consulta-demo"]).exit_code, 0)
         runner.invoke(args=["cargar-demo"])

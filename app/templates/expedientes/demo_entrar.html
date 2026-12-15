@@ -1,0 +1,14 @@
+{% extends "expedientes/base.html" %}
+{% block titulo %}Sesión de prueba del personal{% endblock %}
+{% block contenido %}
+<h1>Sesión de prueba del personal</h1>
+<p class="nota">Acceso provisional del modo demo. Se reemplaza por el inicio de sesión del módulo de acceso.</p>
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ expedientes_csrf() }}">
+  <label for="actor">Persona ficticia</label>
+  <select id="actor" name="actor">
+    {% for ref, info in personal.items() %}<option value="{{ ref }}">{{ info.nombre }} · {{ ref }}</option>{% endfor %}
+  </select>
+  <button type="submit">Entrar</button>
+</form>
+{% endblock %}
