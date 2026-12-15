@@ -1,0 +1,35 @@
+# Modo «escaneo desde otro dispositivo» del apartado 5.1 del README.
+# El proxy HTTPS publica TCP 443 hacia la LAN de prueba. La aplicación queda
+# sin puerto publicado, en una red interna que solo comparte con el proxy.
+#
+#   $env:CASE36982_LAN_HOST = "192.168.1.50"   # IP de la laptop en la LAN
+#   docker compose -f compose.yaml -f compose.lan.yaml up --build --wait
+services:
+  app:
+    ports: !reset []
+    environment:
+      CASE36982_PROXY: "1"
+      CASE36982_URL_BASE: https://${CASE36982_LAN_HOST:?Define CASE36982_LAN_HOST con la IP de la laptop}
+    networks: [interna]
+
+  proxy:
+    image: caddy:2.10-alpine
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "443:443"
+    environment:
+      CASE36982_LAN_HOST: ${CASE36982_LAN_HOST}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - proxy_datos:/data
+    networks: [interna, lan]
+
+networks:
+  interna:
+    internal: true
+  lan: {}
+
+volumes:
+  proxy_datos:

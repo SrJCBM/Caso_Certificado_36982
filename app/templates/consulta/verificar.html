@@ -10,7 +10,7 @@
 </form>
 {% if resultado is not none %}
   {% if resultado.valido %}
-  <section class="resultado ok" aria-live="polite">
+  <section class="resultado {{ 'ok' if resultado.estado in ('vigente', 'emitido') else 'advertencia' }}" aria-live="polite">
     <h2>{{ consulta_tipos[resultado.tipo] }}: {{ resultado.etiqueta }}</h2>
     <dl>
       <dt>Emisor</dt><dd>{{ resultado.emisor }}</dd>

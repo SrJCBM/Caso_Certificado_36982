@@ -11,6 +11,7 @@ from flask import (
 )
 from markupsafe import Markup
 import segno
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from ..services import consulta, consulta_demo
 
@@ -32,6 +33,11 @@ def init_app(app):
     app.extensions["consulta.limite_totp"] = consulta.LimiteIntentos(
         app.config["CONSULTA_LIMITE_TOTP"], 300
     )
+    if os.environ.get("CASE36982_PROXY") == "1":
+        # Solo detrás del proxy de compose.lan.yaml: confía en exactamente un salto para
+        # obtener la IP real del cliente (límite de intentos) y el esquema HTTPS.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+        app.config["SESSION_COOKIE_SECURE"] = True
     consulta_demo.instalar(app)
     app.register_blueprint(bp)
 

@@ -12,6 +12,9 @@ Responsable: Danny · rama `consulta-qr`. Implementa el apartado 4.2 del README:
 | `app/sql/consulta_documentos.sql` | Código opaco por documento. Sin nombre, cédula ni ruta de archivo. |
 | `app/sql/consulta_permisos.sql` | Permisos temporales. Guarda la huella SHA-256 de la referencia, nunca la referencia. |
 | `tests/test_consulta.py` | Pruebas del módulo, incluida la consulta simultánea. |
+| `compose.lan.yaml` y `deploy/Caddyfile` | Modo LAN: proxy HTTPS en TCP 443 y aplicación en red interna sin puerto publicado. |
+| `scripts/probar_red_local.py` | Pruebas de red local en modo laptop y LAN. |
+| `presentacion/caso36982-exposicion.pptx` | Presentación del equipo: estructura, diapositivas de Danny y topología, y espacios para los otros cuatro integrantes. |
 
 ## Contratos con los demás módulos
 
@@ -93,13 +96,52 @@ Otros eventos: `flask --app app consulta-demo-estado ALU-DEMO-017 constancia anu
 
 ### 4. Escaneo desde el teléfono
 
-Con `127.0.0.1:8080` el QR solo funciona en la laptop. Para que el teléfono del tercero lo abra hace falta el proxy HTTPS del apartado 5.1 del README y definir `CASE36982_URL_BASE=https://<nombre-accesible>` para que los QR apunten a esa dirección. Si no se monta el proxy, la demostración usa el segundo perfil del navegador y así se declara.
+Con `127.0.0.1:8080` el QR solo funciona en la laptop. Para que el teléfono del tercero lo abra se usa el modo LAN del apartado 5.1 del README: un proxy HTTPS (Caddy) publica TCP 443 y la aplicación queda en una red interna de Compose sin puerto publicado.
+
+```powershell
+ipconfig                                   # anotar la IPv4 de la laptop en la Wi-Fi de prueba
+$env:CASE36982_CONSULTA_DEMO = "1"
+$env:CASE36982_LAN_HOST = "192.168.1.50"   # esa IPv4
+docker compose -f compose.yaml -f compose.lan.yaml up --build --wait
+docker compose exec app flask --app app cargar-demo
+docker compose exec app flask --app app consulta-demo
+docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt .
+```
+
+- Los QR apuntan a `https://<IP>/...` porque `compose.lan.yaml` define `CASE36982_URL_BASE`.
+- El certificado lo emite una CA local de Caddy. Para que el teléfono no muestre advertencia, instalar `root.crt` en el teléfono de prueba. Si se acepta la advertencia, declararlo en la exposición. Borrar `root.crt` del equipo al terminar.
+- Windows puede pedir permiso de firewall para Docker en la red privada la primera vez.
+- Al terminar: `docker compose -f compose.yaml -f compose.lan.yaml down`.
+
+### 5. Pruebas de red local
+
+`scripts/probar_red_local.py` usa solo la biblioteca estándar y deja una tabla de evidencia sin secretos.
+
+```powershell
+python scripts/probar_red_local.py --modo laptop
+python scripts/probar_red_local.py --modo lan --host 192.168.1.50 --ca root.crt
+```
+
+Resultado observado el 15/12/2026 en la laptop de Danny:
+
+| Modo | Comprobación | Resultado |
+|---|---|---|
+| Laptop | La aplicación responde en `127.0.0.1:8080` | OK |
+| Laptop | El puerto 8080 está cerrado en las IP de la LAN | OK |
+| Ambos | El verificador envía `no-store`, `no-referrer` y `nosniff` | OK |
+| Ambos | Una referencia inválida responde «no disponible» | OK |
+| Ambos | Las páginas del titular exigen sesión (302 o 401) | OK |
+| LAN | `https://<IP>/salud` responde y el certificado valida con la CA de la demo | OK |
+| LAN | Los puertos 8080 y 80 están cerrados desde la LAN y 8080 también en la laptop | OK |
+| LAN | Flujo completo por HTTPS: sesión con cookie `Secure`, QR temporal con URL HTTPS y cotejo correcto | OK |
+
+Si no se monta el modo LAN, la demostración usa el segundo perfil del navegador y así se declara.
 
 ## Topología para la exposición
 
 Separar siempre lo que **se probó** de lo que **se diseñó**.
 
-**Lo que se probó (laptop con Compose).** Un contenedor `app` con el monolito Flask y SQLite en un volumen privado. El puerto se publica solo en `127.0.0.1:8080`, así que nadie en la red local llega a la aplicación. Los dos perfiles del navegador representan al titular y al tercero. Authenticator funciona sin red en el teléfono y el servidor valida el TOTP localmente, sin Google ni SNIESE.
+**Lo que se probó (laptop con Compose).** Un contenedor `app` con el monolito Flask y SQLite en un volumen privado. En modo laptop el puerto se publica solo en `127.0.0.1:8080`, así que nadie en la red local llega a la aplicación. En modo LAN, el único puerto expuesto es el 443 del proxy HTTPS y la aplicación vive en una red interna sin salida. Los dos perfiles del navegador representan al titular y al tercero. Authenticator funciona sin red en el teléfono y el servidor valida el TOTP localmente, sin Google ni SNIESE.
 
 **Lo que se diseñó (despliegue institucional, apartado 5.2).** El tercero que escanea el QR llega por Internet al firewall, que hace DNAT de TCP 443 únicamente al portal público en la DMZ (VLAN 20). El portal habla con la aplicación (VLAN 30) por TCP 8443 con TLS mutuo. La aplicación es la única que llega a la base (VLAN 40), a la bóveda (VLAN 50), al servicio de firma (VLAN 60) y a la auditoría (VLAN 70). El personal entra por la VPN al portal interno (VLAN 21) y la API rechaza operaciones de funcionarios que lleguen por el proxy público. Todo el tráfico entre VLAN pasa por el firewall con denegación por defecto.
 
@@ -109,6 +151,6 @@ Separar siempre lo que **se probó** de lo que **se diseñó**.
 
 ## Limitaciones conocidas
 
-- El límite de intentos vive en memoria: sirve para un proceso. Detrás de un proxy, `request.remote_addr` es el proxy y hay que configurar `ProxyFix` con la cantidad exacta de proxies confiables.
+- El límite de intentos vive en memoria: sirve para un proceso. En modo LAN, `CASE36982_PROXY=1` activa `ProxyFix` con un único salto confiable para obtener la IP real del cliente. No activarlo sin proxy delante, porque el cliente podría falsear `X-Forwarded-For`.
 - En modo demo, la anti-reutilización del TOTP vive en memoria y se reinicia con el proceso. La implementación de David la persiste.
 - El cotejo es simulado y lo indica en pantalla. La consulta oficial de títulos se ofrece aparte.

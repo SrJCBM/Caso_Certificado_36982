@@ -22,7 +22,7 @@ Antes de implementar, lee los apartados 2, 4, 7 y 8 del README. Crea la rama asi
 | David | `acceso` | Pendiente | — | Integrar sesiones, permisos y TOTP. |
 | Doménica | `expedientes` | Pendiente | — | Integrar expediente versionado, revisión por Registro y constancia UREG. |
 | Jordy | `emision-retiro` | Pendiente | — | Integrar acta, registro, legalización y entrega. |
-| Danny | `consulta-qr` | Integración parcial | QR estable, QR temporal con TOTP, cotejo de uso único, revocación y verificador público. Guía en [docs/consulta-qr.md](docs/consulta-qr.md). | 20 pruebas en `tests/test_consulta.py`. Conectar `consulta.totp` e `consulta.identidad` (David) y los proveedores de constancia y título (Doménica y Jordy). |
+| Danny | `consulta-qr` | Integración parcial | QR estable, QR temporal con TOTP, cotejo de uso único, revocación y verificador público. Modo LAN con proxy HTTPS, pruebas de red local y presentación base. Guía en [docs/consulta-qr.md](docs/consulta-qr.md). | 20 pruebas en `tests/test_consulta.py` y 8 comprobaciones de red en LAN. Conectar `consulta.totp` e `consulta.identidad` (David) y los proveedores de constancia y título (Doménica y Jordy). Unificar las diapositivas al recibirlas. |
 
 Quien integra actualiza su fila en el mismo PR o commit. Usar «Integración parcial» si quedan tareas del módulo. Al completar la entrega, marcar «Integrado» y enlazar el PR o indicar la referencia verificable de la integración y el resultado de las pruebas. Actualizar la fila en cada entrega posterior.
 
