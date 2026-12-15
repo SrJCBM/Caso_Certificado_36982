@@ -11,7 +11,20 @@ Antes de implementar, lee los apartados 2, 4, 7 y 8 del README. Crea la rama asi
 | `app/services/` | Reglas de negocio por módulo. Crear la carpeta al incorporar el primer servicio. |
 | `app/templates/` | HTML. Agrupar las vistas nuevas en una subcarpeta por módulo. |
 | `app/db.py` y `app/sql/` | Conexión a SQLite y scripts del esquema. |
+| `tests/` y `.github/workflows/ci.yml` | Pruebas de la base y verificación en GitHub Actions. |
 | `Dockerfile` y `compose.yaml` | Construcción, arranque local y volumen de datos. |
+
+## Progreso de integración
+
+| Integrante | Rama | Estado en main | Última entrega integrada | Evidencia y siguiente paso |
+|---|---|---|---|---|
+| Julio | `base-integracion` | Integrado | Arranque, migraciones SQLite, bitácora común y CI. | Pruebas de base y arranque con Compose. Revisar las siguientes integraciones. |
+| David | `acceso` | Pendiente | — | Integrar sesiones, permisos y TOTP. |
+| Doménica | `expedientes` | Pendiente | — | Integrar expediente versionado, revisión por Registro y constancia UREG. |
+| Jordy | `emision-retiro` | Pendiente | — | Integrar acta, registro, legalización y entrega. |
+| Danny | `consulta-qr` | Pendiente | — | Integrar QR estable, cotejo temporal y pruebas del verificador. |
+
+Quien integra actualiza su fila en el mismo PR o commit. Usar «Integración parcial» si quedan tareas del módulo. Al completar la entrega, marcar «Integrado» y enlazar el PR o indicar la referencia verificable de la integración y el resultado de las pruebas. Actualizar la fila en cada entrega posterior.
 
 ## Qué entrega cada integrante
 
@@ -43,7 +56,7 @@ Antes de implementar, lee los apartados 2, 4, 7 y 8 del README. Crea la rama asi
 
 1. Crear las pantallas para registrar el informe de Carrera y conformar el expediente desde Secretaría Académica. Usar datos ficticios.
 2. Conservar el historial de versiones y las evidencias. Una corrección crea una versión nueva y obliga a revisar de nuevo los datos afectados.
-3. Implementar la revisión de la versión firmada para aprobar o devolver la solicitud de constancia. Solo una revisión favorable habilita su emisión. El acta puede avanzar en paralelo.
+3. Implementar la bandeja para que el Técnico de Registro revise la versión firmada y documente su decisión. Tras una revisión favorable, un firmante UREG habilitado puede emitir la constancia. El acta puede avanzar en paralelo.
 4. Compartir con Jordy la versión aprobada y el mecanismo de firma de prueba. Compartir con Danny el identificador y estado de la constancia.
 
 **Entrega comprobable.** Un expediente observado deja la constancia pendiente. Aprobar la versión firmada permite emitirla. La aprobación anterior no autoriza una constancia sobre una versión corregida.
@@ -86,9 +99,12 @@ Con el primer commit del módulo listo, publícalo con `git push -u origin exped
 
 - Mantén tus rutas y plantillas en los archivos de tu módulo. Registra las rutas como Blueprint y acuerda con Julio su incorporación a `create_app`.
 - Usa `get_db()` para la conexión por solicitud. Entrega a Julio los cambios de esquema que requiera tu módulo. Conserva los datos existentes al integrar.
+- Propón una migración nueva con una sentencia SQL por archivo. Julio registra los archivos en orden dentro de `MIGRATIONS` en `app/db.py`. Los cambios sobre bases existentes se hacen con migraciones nuevas.
+- Usa `registrar_evento` de `app/services/auditoria.py` dentro de la misma transacción que el cambio. Pasa el identificador interno del actor, una acción fija del módulo, el ID de expediente cuando corresponda y un resultado (`exito`, `denegado` o `error`).
 - Acuerda primero los límites entre módulos. David define la identidad de sesión y la validación TOTP con Danny. Doménica comparte firma y verificación con Jordy. Jordy comparte consulta de estado y vigencia con Danny.
 - Usa EXP-017 y EXP-018 con datos ficticios. Guarda claves, semillas TOTP y archivos privados fuera del repositorio. Mantén las rutas de expedientes detrás de autorización.
 - Abre un PR hacia `main` con instrucciones para probarlo y el resultado observado. David y Danny se revisan entre sí. Doménica y Jordy hacen lo mismo. Julio revisa el esquema y coordina la fusión.
+- Ejecuta `python -m unittest discover -s tests -v` con las dependencias instaladas. La [CI](https://github.com/SrJCBM/Caso_Certificado_36982/actions/workflows/ci.yml) también comprueba el arranque con Compose y la carga de los datos de prueba.
 - Si tu código depende de una rama pendiente, acuerda la interfaz y prueba tu módulo con datos de prueba. Al integrar, comprueba el flujo con la implementación real de los demás módulos.
 
 Orden de integración propuesto. Julio y David dejan listo el arranque y el acceso. Doménica incorpora el expediente y la constancia. Jordy integra esos datos con el acta, registro, legalización y retiro. Danny puede avanzar en paralelo con respuestas de prueba y conectar luego los estados de los documentos y el TOTP.

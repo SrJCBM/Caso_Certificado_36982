@@ -23,12 +23,16 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m flask --app app run --port 8080
 ```
 
+## Verificación de la base
+
+Después de instalar las dependencias, ejecuta `python -m unittest discover -s tests -v`. La [CI](https://github.com/SrJCBM/Caso_Certificado_36982/actions/workflows/ci.yml) ejecuta las pruebas y comprueba Compose en los PR hacia `main` y en los pushes a esa rama. Las migraciones SQLite conservan la base anterior. La bitácora interna usa la misma transacción que la operación que la registra. Consulta el [progreso por integrante](CONTRIBUTING.md#progreso-de-integración).
+
 ## 1. Delimitar el trámite antes de dibujarlo
 
 | Documento | Responsable | Finalidad en el modelo | Respaldo |
 |---|---|---|---|
 | Expediente académico | Director de carrera | Informar y firmar el cumplimiento académico. Secretaría Académica conforma el expediente y registra el grado en el sistema académico. | Art. 41: Carrera informa el cumplimiento académico. La firma electrónica es decisión del equipo. |
-| Constancia temporal | Bienestar Estudiantil en el prototipo, según el enunciado | Emitir y firmar la constancia solo después de revisar y autorizar la versión del expediente que respalda lo certificado. En la demo caduca cuando el título queda registrado y legalizado. | Regla del caso. La competencia institucional requiere confirmación. |
+| Constancia temporal | Unidad de Registro (UREG) en la demo | Revisar la versión firmada del expediente y emitir cuando se acredita el cumplimiento académico y administrativo. La autorización queda ligada a esa versión. | La ESPE atribuye las certificaciones académicas a UREG. El prototipo adapta ese respaldo al caso. |
 | Acta consolidada de finalización de estudios | La elabora el Secretario Académico. La suscriben el Director de la Unidad de Registro, el Director de carrera y el Secretario Académico. | Formalizar la finalización de estudios e iniciar el plazo de registro. La Unidad de Registro estandariza su contenido y la custodia. | Art. 43. |
 | Portafolio para titulación | Secretario Académico, con la Unidad de Registro | Reunir el récord, el acta y los requisitos en los tres días siguientes a la emisión del acta. | Arts. 43 y 44. |
 | Resolución de autorización | Director de departamento | Revisar las firmas, el acta y la versión, y autorizar la emisión con un ID único, sin cargar documentos. | Enunciado del caso. No consta en los arts. 41 a 45. |
@@ -42,10 +46,14 @@ Los artículos citados corresponden al [Reglamento Interno de Régimen Académic
 
 La aprobación de la constancia se resuelve dentro del prototipo con la revisión del expediente. El registro en SNIESE sigue su propio trámite. Si el título ya está registrado y legalizado, se omite la constancia.
 
-### 1.1. Pendientes institucionales
+### 1.1. Constancia temporal y decisiones institucionales
+
+**Decisión para implementar.** Secretaría Académica conforma el expediente. El Técnico de Registro coteja la documentación y UREG emite la constancia si la versión firmada acredita el cumplimiento académico y administrativo. La revisión observada deja la constancia pendiente. Bienestar figuraba como emisor en el enunciado. El prototipo asigna esa función a Registro para alinearse con las fuentes de la ESPE. La información pública no identifica qué cargo firma esa certificación específica dentro de UREG, por lo que se simula con un usuario de Registro habilitado. [Procedimiento de titulación ESPE, actividad 18](https://seguridad-ugt.espe.edu.ec/wp-content/uploads/2023/08/2023_uarg_prc_titulacion.pdf#page=11) · [Preguntas frecuentes de la ESPE](https://www.espe.edu.ec/preguntas-frecuentes/).
+
+La ESPE describe el certificado institucional como una acreditación de requisitos completos mientras el título está en legalización e impresión. Para mostrar el flujo del caso, la demo habilita la constancia después de aprobar la revisión y antes de que terminen el registro y la legalización. Ese momento y la caducidad son reglas del prototipo. [Preguntas frecuentes de la ESPE](https://www.espe.edu.ec/preguntas-frecuentes/).
 
 - **Acta consolidada.** La demo modela las tres suscripciones institucionales atribuidas al art. 43 del reglamento de 2024. La actividad 14 del procedimiento de 2023 incluye además la firma del estudiante. Confirmar con Registro cómo se aplica hoy esa firma. [Procedimiento ESPE, p. 11](https://seguridad-ugt.espe.edu.ec/wp-content/uploads/2023/08/2023_uarg_prc_titulacion.pdf#page=11).
-- **Bienestar y Departamento.** El enunciado asigna la constancia temporal a Bienestar y la resolución con ID único a Departamento. La revisión de los respaldos del expediente autoriza la constancia en la demo. Confirmar qué unidad cumple esa función en el procedimiento vigente de la ESPE.
+- **Departamento.** La resolución con ID único se conserva como requisito del caso. Su atribución institucional sigue pendiente de confirmación.
 - **Comprobador independiente.** El enunciado original incluye un rol humano. Confirmar con el docente si debe mantenerse. Si se exige, incorporarlo como revisión asignada y firmada antes de la autorización de Departamento, con acceso al visor y sin descarga de originales. La revisión del expediente y el cotejo externo por QR son controles distintos.
 - **Caducidad.** El caso indica que la constancia caduca con la emisión. Para la demo, emitir significa que el registro está confirmado y que la legalización terminó. Confirmar con el docente y Registro el hito institucional exacto.
 - **Retiro.** La demo usa la matriz como punto de entrega. Para el retiro delegado se recibe una autorización firmada y se cotejan manualmente los documentos de identidad. Confirmar con Registro la conservación de las copias.
@@ -64,7 +72,7 @@ El [plan de desarrollo para cinco personas](#8-plan-de-desarrollo) asigna respon
 
 ### 2.1. Tramitación y validación institucional
 
-La ruta principal va desde el informe de Carrera hasta la revisión y autorización del lote de Registro. En paralelo al acta, Bienestar puede revisar la versión del expediente para autorizar la constancia del caso. La autorización queda ligada a esa versión y habilita únicamente la constancia.
+La ruta principal va desde el informe de Carrera hasta la revisión y autorización del lote de Registro. En paralelo al acta, Registro revisa la versión firmada y habilita la constancia del prototipo si acredita el cumplimiento completo. La autorización queda ligada a esa versión y habilita únicamente la constancia.
 
 ```mermaid
 flowchart TD
@@ -75,9 +83,9 @@ flowchart TD
   C -->|Firmas pendientes| D["Completar suscripciones sobre la misma versión"]
   D --> C
   C -->|Sí| E["Registro custodia el acta e inicia el cómputo de 45 días"]
-  B --> W["Bienestar revisa la versión firmada del expediente y sus respaldos"]
+  B --> W["Técnico de Registro coteja la versión firmada del expediente y sus respaldos"]
   W --> X{"¿Se aprueba el expediente para la constancia?"}
-  X -->|Sí| Y["Bienestar firma la constancia temporal"]
+  X -->|Sí| Y["UREG emite y firma la constancia temporal"]
   X -->|No| Z["Registrar observación y mantener la constancia pendiente"]
   E --> F["Departamento revisa y firma la resolución con ID único"]
   F --> G["Técnico de Registro verifica el expediente y prepara el lote"]
@@ -154,7 +162,7 @@ Cada celda indica el máximo permitido. **—** significa denegar. El servidor d
 | Actor | Expediente | Constancia temporal | Acta consolidada | Resolución | Título | Autorización de retiro | Motivo y alcance |
 |---|---|---|---|---|---|---|---|
 | Director de carrera | Crear, corregir y firmar | Estado | Revisar y suscribir | Estado y motivo de devolución | Estado | — | Solo su carrera y alumnos asignados. |
-| Bienestar Estudiantil | Revisar versión asignada y evidencias mínimas | Autorizar y firmar | Estado | — | Estado | — | Acreditar únicamente hechos verificados en la versión revisada. |
+| Técnico de Registro y firmante UREG habilitado | Cotejar versión asignada y respaldos | Técnico registra la revisión. Firmante UREG autoriza y firma tras revisión favorable. | Estado | — | Estado | — | Acreditar únicamente requisitos comprobados en la versión revisada. |
 | Secretario Académico | Ver versión firmada | Ver | Elaborar y suscribir | Estado | Estado | — | Verificar requisitos y legalidad de su carrera. |
 | Director de la Unidad de Registro | Ver versión firmada | Estado | Suscribir | Estado | Autorizar lote y simular su firma de legalización | — | Avalar el acta. La autorización del lote se separa de la carga. |
 | Director de departamento | Ver y validar versión firmada | Ver | Ver | Generar y firmar | Autorizar generación | — | Solo su departamento, sin subir adjuntos. |
@@ -183,7 +191,7 @@ Estimación inicial para discutir, sin mediciones reales. Probabilidad e impacto
 | [T1078](https://attack.mitre.org/techniques/T1078/) Una cuenta válida registra un título sin expediente autorizado. | 2 × 3 = 6 | Separar preparación, autorización y carga. Conciliar cada registro contra el lote firmado. | Registro revisa discrepancias y suspende la legalización afectada. |
 | Una persona presenta una autorización falsa o revocada. | 2 × 3 = 6 | Cotejar manualmente la firma y los datos de la autorización con las copias. Verificar la cédula original de quien retira y la vigencia de la autorización. | Registro bloquea la entrega y conserva el motivo. |
 | [T1190](https://attack.mitre.org/techniques/T1190/) Una debilidad del portal público expone datos. | 2 × 3 = 6 | Limitar el cotejo a respuestas mínimas, aplicar límites de consultas y separar el acceso público. | Redes verifica el aislamiento y Seguridad revisa los eventos. |
-| Un aviso revela datos personales a un destinatario incorrecto. | 2 × 2 = 4 | Aviso genérico, sin adjuntos, con consulta autenticada. | Bienestar revisa una muestra de avisos de prueba. |
+| Un aviso revela datos personales a un destinatario incorrecto. | 2 × 2 = 4 | Aviso genérico, sin adjuntos, con consulta autenticada. | Registro revisa una muestra de avisos de prueba. |
 | Un servicio caído impide acreditar la graduación. | 2 × 2 = 4 | Cola de reintentos, respaldo aislado y canal de atención. | Operaciones ensaya recuperación sin duplicar emisiones. |
 
 Ante un incidente, restringir accesos, preservar evidencia, evaluar daños y escalar al responsable de protección de datos para determinar las notificaciones aplicables. Una matriz preliminar no sustituye una evaluación de impacto cuando sea exigible.
@@ -219,7 +227,7 @@ flowchart TB
 **Límites entre módulos**
 
 - **Presentación.** El navegador envía solicitudes y muestra resultados. El servidor obtiene el usuario desde la sesión, nunca desde un campo editable. El controlador de terceros admite consulta de estado y cotejo temporal con respuestas mínimas.
-- **Dominio.** Expedientes conserva versiones inmutables y las firmas de Carrera y Bienestar. Acta exige las tres suscripciones del art. 43 antes de permitir la autorización. Emisión consulta la versión aprobada y decide si puede certificar. El módulo QR consulta la vigencia mediante una operación de lectura, sin modificar el título. El simulador solo admite eventos predefinidos en modo de demostración.
+- **Dominio.** Expedientes conserva versiones inmutables y las firmas de Carrera y UREG. Acta exige las tres suscripciones del art. 43 antes de permitir la autorización. Emisión consulta la versión aprobada y decide si puede certificar. El módulo QR consulta la vigencia mediante una operación de lectura, sin modificar el título. El simulador solo admite eventos predefinidos en modo de demostración.
 - **Persistencia.** Una base embebida, por ejemplo SQLite, guarda usuarios, asignaciones, versiones, firmas, actas, resoluciones, documentos, permisos y eventos. Guardar los adjuntos fuera de la carpeta pública. El identificador de archivo apunta a su contenido y huella. No entregar rutas al navegador.
 - **Transacciones.** Guardar cada cambio junto con su evento de auditoría. Al compartir, comprobar sesión, titularidad, vigencia y paso TOTP aún disponible antes de reservar ese paso y crear el permiso en la misma transacción. Al consultar, consumir el permiso con una actualización condicional y volver a verificar la versión. Dos solicitudes simultáneas solo pueden obtener un éxito.
 - **Fallos.** Si falta la clave de firma o falla la escritura, revertir la emisión. Si la fuente está desactualizada, marcar la consulta como indeterminada. El registro local sirve para trazabilidad de la demo y requiere almacenamiento independiente para resistir a un administrador de la base.
@@ -407,7 +415,7 @@ Usar EXP-017 y un segundo expediente de otra persona, EXP-018. Por cada prueba a
 |---|---|
 | Carrera registra y firma EXP-017. | Se conserva la versión y la identidad del firmante. |
 | Se solicita la constancia con el expediente observado o sin revisión. | La constancia queda pendiente. El acta mantiene su propio flujo. |
-| Bienestar autoriza la versión firmada del expediente. | Se emite la constancia sobre esa versión y el titular puede consultar su vigencia. |
+| Registro aprueba la revisión y UREG autoriza la versión firmada del expediente. | Se emite la constancia sobre esa versión y el titular puede consultar su vigencia. |
 | Se modifica información después de la firma. | Se invalida la aprobación de la versión anterior y se requieren nuevas firmas. El historial conserva la versión 1. |
 | El acta consolidada tiene solo dos de las tres firmas. | El acta no queda emitida y Departamento no puede autorizar. |
 | Se completan las tres firmas del acta. | Se registra su fecha efectiva y comienza el cómputo del plazo de registro. |
@@ -443,7 +451,7 @@ Usar EXP-017 y un segundo expediente de otra persona, EXP-018. Por cada prueba a
 |---|---|---|
 | Julio · `base-integracion` | Coordinar integración. Preparar el arranque con Compose, la base de datos, los expedientes, los estados, los datos de prueba y la auditoría. | Una copia limpia inicia con EXP-017 y EXP-018. Se puede reiniciar la demo sin compartir secretos. |
 | David · `acceso` | Implementar cuentas locales, sesiones, permisos, alta de Authenticator y validación TOTP. | Dos usuarios usan secretos distintos. Rechazar códigos repetidos, acceso ajeno y operaciones fuera del rol. |
-| Doménica · `expedientes` | Formularios de Carrera, revisión del expediente para autorizar la constancia y firmas. Proveer firma y verificación para 4 y 5. Versionar, devolver, corregir y volver a firmar. | Una corrección invalida las firmas anteriores y exige firmar otra vez. Cada firma identifica responsable, rol y versión. |
+| Doménica · `expedientes` | Formularios de Carrera, revisión del expediente por Registro y autorización de la constancia por UREG y firmas. Proveer firma y verificación para 4 y 5. Versionar, devolver, corregir y volver a firmar. | Una corrección invalida las firmas anteriores y exige firmar otra vez. Cada firma identifica responsable, rol y versión. |
 | Jordy · `emision-retiro` | Acta, autorización de Departamento, registro simulado, conciliación, legalización, avisos y retiro en matriz con gestión de la autorización firmada. | Registro y legalización son hitos distintos. La constancia caduca al confirmar la emisión. Ventanilla coteja el original de la cédula y verifica que la autorización siga vigente. |
 | Danny · `consulta-qr` | Implementar QR estable, cotejo temporal y pruebas de red local. Coordinar topología, demo con Compose y diapositivas. | El QR estable informa el estado del documento. El temporal funciona una sola vez y se puede revocar. |
 
@@ -455,7 +463,7 @@ En el calendario y el diagrama, 1 es Julio, 2 es David, 3 es Doménica, 4 es Jor
 flowchart TD
   START["Los cinco acuerdan contratos y ejemplos"] --> P1["1 · Base y datos"]
   START --> P2["2 · Sesiones y TOTP"]
-  START --> P3["3 · Formularios, Bienestar y firmas"]
+  START --> P3["3 · Expediente, revisión y constancia"]
   START --> P4["4 · Acta, autorización y emisión"]
   START --> P5["5 · QR y consulta"]
   P1 --> A["Integración A · Acceso con dos cuentas"]

@@ -8,6 +8,9 @@ from flask import current_app, g
 from flask.cli import with_appcontext
 
 
+MIGRATIONS = ("sql/schema.sql", "sql/auditoria.sql")
+
+
 def get_db():
     if "db" not in g:
         path = Path(current_app.config["DATABASE"])
@@ -26,8 +29,17 @@ def close_db(error=None):
 
 
 def init_schema():
-    with current_app.open_resource("sql/schema.sql") as schema:
-        get_db().executescript(schema.read().decode("utf-8"))
+    connection = get_db()
+    with connection:
+        connection.execute("BEGIN IMMEDIATE")
+        version = connection.execute("PRAGMA user_version").fetchone()[0]
+        if version > len(MIGRATIONS):
+            raise RuntimeError("La base requiere una versión más reciente de la aplicación.")
+
+        for next_version, filename in enumerate(MIGRATIONS[version:], start=version + 1):
+            with current_app.open_resource(filename) as migration:
+                connection.execute(migration.read().decode("utf-8"))
+            connection.execute(f"PRAGMA user_version = {next_version}")
 
 
 @click.command("cargar-demo")
