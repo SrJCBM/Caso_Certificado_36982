@@ -140,7 +140,19 @@ Resultado observado el 15/12/2026 en la laptop de Danny:
 
 #### Prueba desde un teléfono
 
-Resultado observado por David el 16/12/2026 con un Redmi en la misma Wi-Fi, en modo LAN. Se usó la rama `acceso` (`ffc81de`), antes de la integración final, con sesión real, Google Authenticator y los documentos de `consulta-demo`.
+**Con los módulos integrados.** Resultado observado por David el 16/12/2026 a las 18:33 con un Redmi en la misma Wi-Fi, en modo LAN, con el código de `main` (`7de2b93`) y los modos demo apagados. La constancia y el título de EXP-017 se emitieron con el flujo integrado.
+
+| Escaneo con la cámara | Resultado |
+|---|---|
+| QR estable de la constancia `UREG-CT-2026-0017-V2`, después de emitir el título | «Reemplazado» |
+| QR estable del título `1027-2026-EXP-017-V2` | «Emitido» |
+| Apertura por HTTPS con la CA de la demo instalada en el teléfono | Sin aviso de seguridad |
+
+La bitácora local registró las consultas públicas. Antes del escaneo, un recorrido automatizado por HTTPS con las nueve cuentas del personal y la graduada completó 48 comprobaciones sin fallos. Cubrió la corrección a la versión 2, la constancia «Vigente» antes de legalizar, el cotejo de ambos documentos con QR temporal, el bloqueo del delegado revocado y la entrega única.
+
+Para el ensayo, vincular las cuentas con anticipación: el acceso admite 20 envíos por IP cada 5 minutos y cada alta usa dos.
+
+**Antes de la integración.** Resultado observado por David el mismo día con el Redmi. Se usó la rama `acceso` (`ffc81de`), con sesión real, Google Authenticator y los documentos de `consulta-demo`.
 
 | Comprobación | Resultado |
 |---|---|
@@ -149,7 +161,7 @@ Resultado observado por David el 16/12/2026 con un Redmi en la misma Wi-Fi, en m
 | Escanear el QR temporal y enviar los datos correctos: «Los datos coinciden» | OK |
 | Repetir el cotejo con el mismo QR: «Consulta no disponible» | OK |
 
-La bitácora local registró el cotejo correcto y el rechazo del segundo uso. Falta repetir el escaneo con la constancia y el título emitidos por los módulos integrados.
+La bitácora local registró el cotejo correcto y el rechazo del segundo uso.
 
 Si no se monta el modo LAN, la demostración usa el segundo perfil del navegador y así se declara.
 
