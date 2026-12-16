@@ -552,6 +552,103 @@ class EmisionTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT id FROM expedientes").fetchone()[0], "EXP-017")
             self.assertEqual(db.execute("SELECT count(*) FROM emision_actas").fetchone()[0], 0)
 
+    def test_custodia_bloquea_si_falta_traspaso_fisico_en_legalizacion(self):
+        with self.app.app_context():
+            titulo = self._completar_hasta_en_legalizacion("EXP-017")
+            self._legalizar_completo(titulo["id"])
+            # S23: simular extravío / ausencia de registro de traspaso físico de Rectorado.
+            with get_db():
+                get_db().execute(
+                    "DELETE FROM emision_traspasos WHERE titulo_id = ? AND etapa = 'rectorado'",
+                    (titulo["id"],),
+                )
+            with self.assertRaises(emision.ConflictoEstado):
+                emision.confirmar_custodia_y_avisar(
+                    actor=self.actores["ventanilla"], titulo_id=titulo["id"]
+                )
+
+    def test_rotacion_de_clave_conserva_validez_del_titulo_anterior_en_qr(self):
+        with self.app.app_context():
+            t17 = self._completar_hasta_en_legalizacion("EXP-017")
+            emitido17 = self._legalizar_completo(t17["id"])
+
+            # S34 / README Sec. 7: rotar la clave de Rectorado (rector-1 -> rector-2).
+            obtener_proveedor().crear_clave_demo("rector-2")
+            self.actores["rector"] = emision.Actor("rector-01", "rectorado", "rector-2")
+            self.app.extensions["emision.claves_por_firmante"]["rector-01"] = {"rector-1", "rector-2"}
+
+            t18 = self._completar_hasta_en_legalizacion("EXP-018")
+            emitido18 = self._legalizar_completo(t18["id"])
+
+            self.assertTrue(emision.verificar_integridad_titulo(t17["id"]))
+            self.assertTrue(emision.verificar_integridad_titulo(t18["id"]))
+            self.assertTrue(consulta.consultar_estado(emitido17["codigo_qr"]).valido)
+            self.assertTrue(consulta.consultar_estado(emitido18["codigo_qr"]).valido)
+
+    def test_devolucion_de_lote_y_contrato_expedientes_sin_constancia(self):
+        with self.app.app_context():
+            # Devolución de lote con motivo (README 2.1).
+            _, res = self._completar_acta_y_resolucion("EXP-017")
+            lote = emision.preparar_lote(actor=self.actores["tec_ureg"], resolucion_ids=[res["id"]])
+            devuelto = emision.autorizar_lote(
+                actor=self.actores["dir_ureg"],
+                lote_id=lote["id"],
+                aprobar=False,
+                motivo="Falta validar código de carrera",
+            )
+            self.assertEqual(devuelto["estado"], "devuelto")
+            self.assertEqual(devuelto["motivo_estado"], "Falta validar código de carrera")
+            with self.assertRaises(emision.ConflictoEstado):
+                emision.cargar_y_conciliar_sniese(
+                    actor=self.actores["op_sniese"],
+                    lote_id=lote["id"],
+                    respuesta_sniese={"aceptado": True, "registros": []},
+                )
+
+            # Contrato PR #3 de Doménica: caducar_constancia recibe (expediente_id, version, titulo_ref),
+            # rechaza si la versión cambió (False) y permite emitir si nunca hubo constancia (True).
+            llamadas = []
+
+            def caducar_como_expedientes(expediente_id, version, titulo_ref):
+                llamadas.append((expediente_id, version, titulo_ref))
+                return version == 1
+
+            self.app.extensions["emision.caducar_constancia"] = caducar_como_expedientes
+            t18 = self._completar_hasta_en_legalizacion("EXP-018")
+            emitido = self._legalizar_completo(t18["id"])
+            self.assertEqual(emitido["estado"], "emitido")
+            self.assertEqual(llamadas, [("EXP-018", 1, "1027-2026-EXP-018")])
+
+    def test_campos_libres_escapan_xss_y_bitacora_sin_datos_sensibles(self):
+        # S11 y S35 (MED-08): texto con etiquetas script/comillas se escapa y no entra a auditoría.
+        self.app.extensions["consulta.totp"] = TotpPrueba("654321")
+        payload_xss = "<script>alert('xss')</script>' OR '1'='1"
+        with self.app.app_context():
+            titulo = self._completar_hasta_en_legalizacion("EXP-017")
+            self._legalizar_completo(titulo["id"])
+            emision.confirmar_custodia_y_avisar(
+                actor=self.actores["ventanilla"], titulo_id=titulo["id"], observacion=payload_xss
+            )
+            emision.registrar_autorizacion_delegado(
+                actor=self.actores["alu17"],
+                titulo_id=titulo["id"],
+                delegado_ref="DELEGADO-XSS-01",
+                delegado_nombre=payload_xss,
+                codigo_totp="654321",
+            )
+            filas_auditoria = get_db().execute(
+                "SELECT actor_ref, accion, expediente_id, resultado FROM auditoria"
+            ).fetchall()
+            texto_auditoria = " ".join(str(tuple(f)) for f in filas_auditoria)
+            self.assertNotIn("654321", texto_auditoria)
+            self.assertNotIn("<script>", texto_auditoria)
+            self.assertNotIn("Ana María", texto_auditoria)
+
+        self.app.extensions["emision.actor_actual"] = lambda: self.actores["alu17"]
+        html = self.app.test_client().get("/emision/retiro").get_data(as_text=True)
+        self.assertNotIn("<script>alert(", html)
+        self.assertIn("&lt;script&gt;", html)
+
 
 if __name__ == "__main__":
     unittest.main()

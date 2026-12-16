@@ -21,8 +21,8 @@ Responsable: Jordy · rama `emision-retiro`. Implementa los apartados 2.1 (acta 
 | `emision.actor_actual` | **Consume de David** | `f() -> emision.Actor \| None`. Obtiene identidad, rol y `clave_id` desde la sesión del servidor. |
 | `emision.autorizar` | **Consume de David** | `f(actor, accion, expediente_id=None) -> bool`. Si no está registrado, aplica la matriz de permisos del README 3.2. |
 | `consulta.totp` | **Consume de David** | Si está registrado, se exige TOTP válido de un solo uso al designar una persona autorizada para retiro delegado (control S21). |
-| `emision.expediente_aprobado` | **Consume de Doménica** | `f(expediente_id) -> emision.ExpedienteAprobado \| None`. Entrega la versión aprobada y su huella SHA-256. |
-| `emision.caducar_constancia` | **Consume de Doménica** | `f(expediente_id, version, titulo_ref) -> bool`. Se ejecuta en la misma transacción que emite el título (si falla, revierte la emisión). |
+| `emision.expediente_aprobado` | **Consume de Doménica** | Registrado por `expedientes.init_app` (`expediente_para_emision`) en PR #3 con la forma exacta de `ExpedienteAprobado`. |
+| `emision.caducar_constancia` | **Consume de Doménica** | Registrado por `expedientes.init_app` (`caducar_constancia_por_titulo`) en PR #3; corre en la misma transacción de emisión, rechaza versión distinta y permite omitir constancia si no existía. |
 
 ## Controles de seguridad cubiertos (Matriz de Seguridad)
 
