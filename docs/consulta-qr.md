@@ -113,6 +113,7 @@ docker compose -f compose.yaml -f compose.lan.yaml cp proxy:/data/caddy/pki/auth
 - Los QR apuntan a `https://<IP>/...` porque `compose.lan.yaml` define `CASE36982_URL_BASE`.
 - El certificado lo emite la CA local de Caddy. Instala y habilita su certificado raíz `root.crt` solo en el dispositivo de prueba. Verifica que el navegador confíe en HTTPS antes de usar el QR y retira esa confianza al terminar.
 - Windows puede pedir permiso de firewall para Docker en la red privada la primera vez.
+- En Linux con UFW, el teléfono puede quedarse cargando. Permitir solo su IP: `sudo ufw allow proto tcp from <IP del teléfono> to <IP de la laptop> port 443`. Al terminar, retirar la regla con `sudo ufw delete` y el mismo texto desde `allow`.
 - Al terminar: `docker compose -f compose.yaml -f compose.lan.yaml down`.
 
 ### 5. Pruebas de red local
@@ -136,6 +137,19 @@ Resultado observado el 15/12/2026 en la laptop de Danny:
 | LAN | `https://<IP>/salud` responde y el certificado valida con la CA de la demo | OK |
 | LAN | Los puertos 8080 y 80 están cerrados desde la LAN y 8080 también en la laptop | OK |
 | LAN | Flujo completo por HTTPS: sesión con cookie `Secure`, QR temporal con URL HTTPS y cotejo correcto | OK |
+
+#### Prueba desde un teléfono
+
+Resultado observado por David el 16/12/2026 con un Redmi en la misma Wi-Fi, en modo LAN. Se usó la rama `acceso` (`ffc81de`), antes de la integración final, con sesión real, Google Authenticator y los documentos de `consulta-demo`.
+
+| Comprobación | Resultado |
+|---|---|
+| Vincular Google Authenticator con el QR de alta | OK |
+| Escanear el QR estable: «Vigente», sin datos personales | OK |
+| Escanear el QR temporal y enviar los datos correctos: «Los datos coinciden» | OK |
+| Repetir el cotejo con el mismo QR: «Consulta no disponible» | OK |
+
+La bitácora local registró el cotejo correcto y el rechazo del segundo uso. Falta repetir el escaneo con la constancia y el título emitidos por los módulos integrados.
 
 Si no se monta el modo LAN, la demostración usa el segundo perfil del navegador y así se declara.
 

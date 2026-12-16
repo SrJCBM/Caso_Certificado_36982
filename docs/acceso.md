@@ -69,7 +69,7 @@ Ensayado el 16/12/2026 en una copia local con las ramas `expedientes` (9e125c2) 
 3. Las pruebas de cada módulo usan actores sin cuenta. Después de crear la aplicación, retirar `expedientes.autorizar` o `emision.autorizar` de `app.extensions`. En las pruebas del modo demo, asignar también `actor_demo` o `_actor_demo`.
 4. Dejar `CASE36982_EXPEDIENTES_DEMO` y `CASE36982_EMISION_DEMO` en 0. La sesión real reemplaza sus selectores de actor sin contraseña. Los comandos `expedientes-demo` y `emision-demo` siguen disponibles para crear las claves.
 
-Emisión filtra el panel por asignación y conserva el conteo de fallos de TOTP cuando se habilita el refuerzo para la designación. El flag inicial del retiro delegado está desactivado. La prueba del QR desde un celular en la LAN está pendiente.
+Emisión filtra el panel por asignación y conserva el conteo de fallos de TOTP cuando se habilita el refuerzo para la designación. El flag inicial del retiro delegado está desactivado. El QR se [probó desde un teléfono en la LAN](consulta-qr.md#prueba-desde-un-teléfono) el 16/12/2026.
 
 ## Decisiones de seguridad
 
