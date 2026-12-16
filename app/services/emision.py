@@ -246,13 +246,25 @@ def actor_actual():
     return None
 
 
+def puede_ver_expediente(actor, expediente_id):
+    """Comprobar sin auditar si el personal tiene asignado el expediente en el panel."""
+    if actor is None or not actor.tiene_rol(PERMISOS_POR_ACCION["panel.personal"]):
+        return False
+    personalizado = current_app.extensions.get("emision.autorizar")
+    if personalizado is not None:
+        return bool(personalizado(actor, "panel.personal", expediente_id))
+    return True
+
+
 def _autorizar(actor, accion, expediente_id=None, roles_extra=None):
     if actor is None:
         raise AccesoDenegado("Se requiere una sesión autenticada.")
     _validar_ref(actor.actor_ref, "actor_ref")
     personalizado = current_app.extensions.get("emision.autorizar")
     if personalizado is not None:
-        permitido = bool(personalizado(actor, accion, expediente_id))
+        permitido = bool(personalizado(actor, accion, expediente_id)) and (
+            roles_extra is None or actor.tiene_rol(roles_extra)
+        )
     else:
         permitidos = PERMISOS_POR_ACCION.get(accion, frozenset())
         if roles_extra is not None:
@@ -621,6 +633,7 @@ def suscribir_acta(*, actor, acta_id, version_esperada, rol_firma=None):
     datos = serializar_documento(payload)
     evidencia = obtener_proveedor().firmar(datos, clave_id)
 
+    duplicada = False
     with connection:
         connection.execute("BEGIN IMMEDIATE")
         ya_firmada = connection.execute(
@@ -637,53 +650,55 @@ def suscribir_acta(*, actor, acta_id, version_esperada, rol_firma=None):
                 resultado="denegado",
                 expediente_id=acta["expediente_id"],
             )
-            raise ConflictoEstado("Esta suscripción ya fue registrada en el acta.")
-
-        connection.execute(
-            """
-            INSERT INTO emision_firmas
-                (tipo_documento, documento_id, expediente_id, version, etapa,
-                 firmante_ref, rol, clave_id, payload_json, evidencia_json)
-            VALUES ('acta', ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                acta_id,
-                acta["expediente_id"],
-                acta["version"],
-                rol,
-                actor.actor_ref,
-                rol,
-                clave_id,
-                datos.decode("utf-8"),
-                json.dumps(evidencia, sort_keys=True),
-            ),
-        )
-
-        etapas_presentes = {
-            fila["etapa"]
-            for fila in connection.execute(
-                "SELECT etapa FROM emision_firmas WHERE tipo_documento = 'acta' AND documento_id = ?",
-                (acta_id,),
-            )
-        }
-        if etapas_presentes == set(ROLES_ACTA):
+            duplicada = True
+        else:
             connection.execute(
                 """
-                UPDATE emision_actas
-                SET estado = 'emitida', fecha_emision_utc = ?
-                WHERE id = ? AND estado = 'pendiente_firmas'
+                INSERT INTO emision_firmas
+                    (tipo_documento, documento_id, expediente_id, version, etapa,
+                     firmante_ref, rol, clave_id, payload_json, evidencia_json)
+                VALUES ('acta', ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (_ahora_iso(), acta_id),
+                (
+                    acta_id,
+                    acta["expediente_id"],
+                    acta["version"],
+                    rol,
+                    actor.actor_ref,
+                    rol,
+                    clave_id,
+                    datos.decode("utf-8"),
+                    json.dumps(evidencia, sort_keys=True),
+                ),
             )
-        registrar_evento(
-            actor_ref=actor.actor_ref,
-            accion="emision.acta_suscribir",
-            resultado="exito",
-            expediente_id=acta["expediente_id"],
-        )
-        actualizada = connection.execute(
-            "SELECT * FROM emision_actas WHERE id = ?", (acta_id,)
-        ).fetchone()
+
+            etapas_presentes = {
+                fila["etapa"]
+                for fila in connection.execute(
+                    "SELECT etapa FROM emision_firmas WHERE tipo_documento = 'acta' AND documento_id = ?",
+                    (acta_id,),
+                )
+            }
+            if etapas_presentes == set(ROLES_ACTA):
+                connection.execute(
+                    """
+                    UPDATE emision_actas
+                    SET estado = 'emitida', fecha_emision_utc = ?
+                    WHERE id = ? AND estado = 'pendiente_firmas'
+                    """,
+                    (_ahora_iso(), acta_id),
+                )
+            registrar_evento(
+                actor_ref=actor.actor_ref,
+                accion="emision.acta_suscribir",
+                resultado="exito",
+                expediente_id=acta["expediente_id"],
+            )
+            actualizada = connection.execute(
+                "SELECT * FROM emision_actas WHERE id = ?", (acta_id,)
+            ).fetchone()
+    if duplicada:
+        raise ConflictoEstado("Esta suscripción ya fue registrada en el acta.")
     return dict(actualizada)
 
 
@@ -858,6 +873,7 @@ def preparar_lote(*, actor, resolucion_ids):
         ).fetchone()
         if fila is None or fila["resolucion_estado"] != "vigente":
             raise ConflictoEstado("Solo se pueden incluir resoluciones vigentes en el lote.")
+        _autorizar(actor, "lote.preparar", fila["expediente_id"])
         exp = _leer_expediente_aprobado(fila["expediente_id"])
         if exp.version != fila["version"] or exp.expediente_sha256 != fila["expediente_sha256"]:
             raise ConflictoEstado("La resolución pertenece a una versión sustituida del expediente.")
@@ -911,6 +927,12 @@ def autorizar_lote(*, actor, lote_id, aprobar=True, motivo=None):
     if lote["preparado_por"] == actor.actor_ref:
         _auditar_independiente(actor.actor_ref, "emision.lote_autorizar", "denegado")
         raise AccesoDenegado("Separación de funciones: quien preparó el lote no puede autorizarlo.")
+
+    items_lote = connection.execute(
+        "SELECT expediente_id, resolucion_id FROM emision_lote_items WHERE lote_id = ?", (lote_id,)
+    ).fetchall()
+    for item in items_lote:
+        _autorizar(actor, "lote.autorizar", item["expediente_id"])
 
     if not aprobar:
         motivo_limpio = _validar_texto(motivo, "motivo de devolución", maximo=240)
@@ -1026,6 +1048,8 @@ def cargar_y_conciliar_sniese(*, actor, lote_id, respuesta_sniese):
         """,
         (lote_id,),
     ).fetchall()
+    for item in items:
+        _autorizar(actor, "lote.cargar_sniese", item["expediente_id"])
     por_expediente = {item["expediente_id"]: item for item in items}
 
     alertas = []
@@ -1503,6 +1527,8 @@ def registrar_autorizacion_delegado(*, actor, titulo_id, delegado_ref, delegado_
     if exigir_totp and validar_totp is None:
         raise ConflictoEstado("La verificación TOTP no está disponible para registrar delegados.")
 
+    totp_valido = True
+    autorizacion = None
     with connection:
         connection.execute("BEGIN IMMEDIATE")
         if exigir_totp:
@@ -1513,34 +1539,37 @@ def registrar_autorizacion_delegado(*, actor, titulo_id, delegado_ref, delegado_
                     resultado="denegado",
                     expediente_id=titulo["expediente_id"],
                 )
-                raise AccesoDenegado("Código TOTP inválido o ya utilizado.")
+                totp_valido = False
 
-        connection.execute(
-            """
-            UPDATE emision_autorizaciones_retiro
-            SET estado = 'revocada', motivo_revocacion = 'Reemplazada por nueva designación',
-                revocado_utc = ?
-            WHERE titulo_id = ? AND estado = 'vigente'
-            """,
-            (_ahora_iso(), titulo_id),
-        )
-        cursor = connection.execute(
-            """
-            INSERT INTO emision_autorizaciones_retiro
-                (titulo_id, titular_ref, delegado_ref, delegado_nombre)
-            VALUES (?, ?, ?, ?)
-            """,
-            (titulo_id, actor.actor_ref, delegado_ref, delegado_nombre),
-        )
-        registrar_evento(
-            actor_ref=actor.actor_ref,
-            accion="emision.retiro_delegar",
-            resultado="exito",
-            expediente_id=titulo["expediente_id"],
-        )
-        autorizacion = connection.execute(
-            "SELECT * FROM emision_autorizaciones_retiro WHERE id = ?", (cursor.lastrowid,)
-        ).fetchone()
+        if totp_valido:
+            connection.execute(
+                """
+                UPDATE emision_autorizaciones_retiro
+                SET estado = 'revocada', motivo_revocacion = 'Reemplazada por nueva designación',
+                    revocado_utc = ?
+                WHERE titulo_id = ? AND estado = 'vigente'
+                """,
+                (_ahora_iso(), titulo_id),
+            )
+            cursor = connection.execute(
+                """
+                INSERT INTO emision_autorizaciones_retiro
+                    (titulo_id, titular_ref, delegado_ref, delegado_nombre)
+                VALUES (?, ?, ?, ?)
+                """,
+                (titulo_id, actor.actor_ref, delegado_ref, delegado_nombre),
+            )
+            registrar_evento(
+                actor_ref=actor.actor_ref,
+                accion="emision.retiro_delegar",
+                resultado="exito",
+                expediente_id=titulo["expediente_id"],
+            )
+            autorizacion = connection.execute(
+                "SELECT * FROM emision_autorizaciones_retiro WHERE id = ?", (cursor.lastrowid,)
+            ).fetchone()
+    if not totp_valido:
+        raise AccesoDenegado("Código TOTP inválido o ya utilizado.")
     return dict(autorizacion)
 
 

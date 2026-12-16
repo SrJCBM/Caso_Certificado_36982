@@ -9,7 +9,7 @@ from pathlib import Path
 
 from app import create_app
 from app.db import MIGRATIONS, get_db
-from app.services import consulta, emision
+from app.services import consulta, emision, emision_demo
 from app.services.crypto_provider import obtener_proveedor
 
 
@@ -39,6 +39,11 @@ class EmisionTests(unittest.TestCase):
                 "EMISION_DEMO": False,
             }
         )
+        # Compatibilidad con el módulo acceso (docs/acceso.md): las pruebas unitarias usan
+        # actores en memoria sin cuentas en BD ni TOTP persistido salvo que cada prueba lo fije.
+        self.app.extensions.pop("emision.autorizar", None)
+        self.app.extensions.pop("emision.actor_actual", None)
+        self.app.extensions.pop("consulta.totp", None)
         self.app.test_cli_runner().invoke(args=["cargar-demo"])
 
         self.actores = {
@@ -504,6 +509,8 @@ class EmisionTests(unittest.TestCase):
                 "CONSULTA_DEMO": False,
             }
         )
+        app_demo.extensions.pop("emision.autorizar", None)
+        app_demo.extensions["emision.actor_actual"] = emision_demo._actor_demo
         runner = app_demo.test_cli_runner()
         runner.invoke(args=["cargar-demo"])
         self.assertEqual(runner.invoke(args=["emision-demo"]).exit_code, 0)
@@ -648,6 +655,88 @@ class EmisionTests(unittest.TestCase):
         html = self.app.test_client().get("/emision/retiro").get_data(as_text=True)
         self.assertNotIn("<script>alert(", html)
         self.assertIn("&lt;script&gt;", html)
+
+    def test_totp_invalido_conserva_conteo_de_fallos_y_auditoria_sin_rollback(self):
+        # Corrección reportada por acceso (S03): un TOTP inválido debe confirmar la transacción
+        # antes de lanzar AccesoDenegado para conservar fallos acumulados y la bitácora.
+        with self.app.app_context():
+            with get_db():
+                get_db().execute(
+                    "CREATE TABLE prueba_fallos_totp (titular_ref TEXT PRIMARY KEY, fallos INTEGER NOT NULL)"
+                )
+            titulo = self._completar_hasta_en_legalizacion("EXP-017")
+            self._legalizar_completo(titulo["id"])
+            emision.confirmar_custodia_y_avisar(actor=self.actores["ventanilla"], titulo_id=titulo["id"])
+
+            def validar_con_conteo_bd(titular_ref, codigo):
+                if codigo == "654321":
+                    return True
+                get_db().execute(
+                    """
+                    INSERT INTO prueba_fallos_totp (titular_ref, fallos) VALUES (?, 1)
+                    ON CONFLICT(titular_ref) DO UPDATE SET fallos = fallos + 1
+                    """,
+                    (titular_ref,),
+                )
+                return False
+
+            self.app.extensions["consulta.totp"] = validar_con_conteo_bd
+            for intento in ("000001", "000002"):
+                with self.assertRaises(emision.AccesoDenegado):
+                    emision.registrar_autorizacion_delegado(
+                        actor=self.actores["alu17"],
+                        titulo_id=titulo["id"],
+                        delegado_ref="DELEGADO-DEMO-01",
+                        delegado_nombre="Carlos Pérez",
+                        codigo_totp=intento,
+                    )
+
+            fallos = get_db().execute(
+                "SELECT fallos FROM prueba_fallos_totp WHERE titular_ref = 'ALU-DEMO-017'"
+            ).fetchone()[0]
+            denegados = get_db().execute(
+                """
+                SELECT count(*) FROM auditoria
+                WHERE actor_ref = 'ALU-DEMO-017' AND accion = 'emision.retiro_delegar'
+                  AND resultado = 'denegado' AND expediente_id = 'EXP-017'
+                """
+            ).fetchone()[0]
+            self.assertEqual(fallos, 2)
+            self.assertEqual(denegados, 2)
+            self.assertEqual(
+                get_db().execute("SELECT count(*) FROM emision_autorizaciones_retiro").fetchone()[0], 0
+            )
+
+    def test_panel_emision_filtra_expedientes_lotes_y_alertas_segun_asignacion(self):
+        # Corrección reportada por acceso (S05): personal asignado solo a EXP-017 no ve EXP-018.
+        with self.app.app_context():
+            t17 = self._completar_hasta_en_legalizacion("EXP-017")
+            t18 = self._completar_hasta_en_legalizacion("EXP-018")
+            self._legalizar_completo(t17["id"])
+            self._legalizar_completo(t18["id"])
+            emision.confirmar_custodia_y_avisar(actor=self.actores["ventanilla"], titulo_id=t18["id"])
+            with self.assertRaises(emision.AccesoDenegado):
+                emision.registrar_entrega(
+                    actor=self.actores["ventanilla"],
+                    titulo_id=t18["id"],
+                    modalidad="personal",
+                    receptor_ref="ALU-INCORRECTO",
+                )
+
+        def solo_exp_017(actor, accion, expediente_id=None):
+            return actor.tiene_rol(emision.PERMISOS_POR_ACCION.get(accion, ())) and (
+                expediente_id is None or expediente_id == "EXP-017"
+            )
+
+        self.app.extensions["emision.autorizar"] = solo_exp_017
+        self.app.extensions["emision.actor_actual"] = lambda: self.actores["sec_acad"]
+
+        resp = self.app.test_client().get("/emision")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.get_data(as_text=True)
+        self.assertIn("EXP-017", html)
+        self.assertNotIn("EXP-018", html)
+        self.assertNotIn("ALU-DEMO-018", html)
 
 
 if __name__ == "__main__":

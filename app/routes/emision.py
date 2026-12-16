@@ -97,17 +97,35 @@ def panel():
         return redirect(url_for("emision.demo_entrar"))
     if actor.rol == "graduado":
         return redirect(url_for("emision.retiro_titular"))
+    if not actor.tiene_rol(emision.PERMISOS_POR_ACCION["panel.personal"]):
+        abort(403)
 
     expedientes = [
         dict(f)
         for f in get_db().execute("SELECT id, alumno_ref, descripcion FROM expedientes ORDER BY id")
+        if emision.puede_ver_expediente(actor, f["id"])
     ]
+    permitidos = {exp["id"] for exp in expedientes}
     resumenes = [emision.resumen_expediente(exp["id"]) for exp in expedientes]
+
+    lotes_visibles = []
+    for lote in emision.listar_lotes():
+        items_visibles = [item for item in lote["items"] if item["expediente_id"] in permitidos]
+        if items_visibles:
+            lote_filtrado = dict(lote)
+            lote_filtrado["items"] = items_visibles
+            lotes_visibles.append(lote_filtrado)
+
+    alertas_visibles = [
+        alerta
+        for alerta in emision.listar_alertas()
+        if alerta["expediente_id"] is None or alerta["expediente_id"] in permitidos
+    ]
     return render_template(
         "emision/panel.html",
         resumenes=resumenes,
-        lotes=emision.listar_lotes(),
-        alertas=emision.listar_alertas(),
+        lotes=lotes_visibles,
+        alertas=alertas_visibles,
     )
 
 
