@@ -1,0 +1,9 @@
+{% extends "consulta/base.html" %}
+{% block titulo %}Códigos de recuperación{% endblock %}
+{% block contenido %}
+<h1>Authenticator vinculado</h1>
+<p>Guarda estos códigos de recuperación fuera del teléfono. No se vuelven a mostrar.</p>
+<ul>{% for codigo in codigos %}<li><code>{{ codigo }}</code></li>{% endfor %}</ul>
+<p class="nota">El código que acabas de usar ya no sirve. Espera el siguiente para otra operación.</p>
+<p><a class="boton" href="{{ url_for('acceso.cuenta') }}">Ya los guardé</a></p>
+{% endblock %}

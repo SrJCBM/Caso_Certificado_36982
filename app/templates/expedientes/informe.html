@@ -1,0 +1,45 @@
+{% extends "expedientes/base.html" %}
+{% block titulo %}Informe de Carrera · {{ expediente.id }}{% endblock %}
+{% block contenido %}
+<h1>{% if vigente %}Corregir {{ expediente.id }} · nueva versión {{ vigente.fila.version + 1 }}{% else %}Informe de Carrera · {{ expediente.id }}{% endif %}</h1>
+{% if vigente %}
+<p class="nota">La corrección crea una versión nueva. Las firmas y la aprobación de la versión {{ vigente.fila.version }} dejan de servir para emitir y la constancia vigente, si existe, queda anulada.</p>
+{% else %}
+<p class="nota">Al guardar, el informe queda firmado por Carrera con tu clave. Usa solo datos ficticios.</p>
+{% endif %}
+{% if error %}<p class="resultado error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf" value="{{ expedientes_csrf() }}">
+  <input type="hidden" name="version_base" value="{{ vigente.fila.version if vigente else '' }}">
+  <label for="nombre_titular">Nombre del titular</label>
+  <input id="nombre_titular" name="nombre_titular" maxlength="120" required value="{{ datos.get('nombre_titular', '') }}" placeholder="Ana María Quishpe Ruiz">
+  <label for="programa">Programa</label>
+  <input id="programa" name="programa" maxlength="120" required value="{{ datos.get('programa', '') }}" placeholder="Ingeniería de Software">
+
+  <fieldset>
+    <legend>Cumplimiento académico verificado por Carrera</legend>
+    {% for clave, texto in requisitos.items() %}
+    <label class="opcion"><input type="checkbox" name="{{ clave }}" value="si" checked> {{ texto }}</label>
+    {% endfor %}
+  </fieldset>
+
+  {% if vigente and vigente.respaldos %}
+  <fieldset>
+    <legend>Respaldos de la versión {{ vigente.fila.version }}</legend>
+    {% for respaldo in vigente.respaldos %}
+    <label class="opcion"><input type="checkbox" name="conservar" value="{{ respaldo.sha256 }}" checked> Conservar {{ respaldo.nombre }} <code>{{ respaldo.sha256[:12] }}…</code></label>
+    {% endfor %}
+  </fieldset>
+  {% endif %}
+
+  <label for="respaldos">{% if vigente %}Agregar respaldos{% else %}Respaldos{% endif %} (PDF, hasta {{ limite_mb }} MB cada uno)</label>
+  <input id="respaldos" name="respaldos" type="file" accept="application/pdf,.pdf" multiple {{ '' if vigente else 'required' }}>
+
+  {% if vigente %}
+  <label for="motivo">Motivo de la corrección</label>
+  <textarea id="motivo" name="motivo" maxlength="500" required rows="3"></textarea>
+  {% endif %}
+  <button type="submit">{% if vigente %}Registrar corrección y firmar{% else %}Registrar informe y firmar{% endif %}</button>
+</form>
+<p><a href="{{ url_for('expedientes.detalle', expediente_id=expediente.id) }}">Volver al expediente</a></p>
+{% endblock %}

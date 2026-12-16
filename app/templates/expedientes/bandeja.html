@@ -1,0 +1,22 @@
+{% extends "expedientes/base.html" %}
+{% block titulo %}Bandeja de expedientes{% endblock %}
+{% block contenido %}
+<h1>Bandeja de expedientes</h1>
+{% if filas %}
+<table>
+  <thead><tr><th scope="col">Expediente</th><th scope="col">Titular</th><th scope="col">Estado</th><th scope="col">Responsable de la siguiente acción</th></tr></thead>
+  <tbody>
+  {% for fila in filas %}
+    <tr class="{{ 'pendiente' if fila.pendiente_para_mi }}">
+      <td><a href="{{ url_for('expedientes.detalle', expediente_id=fila.id) }}">{{ fila.id }}</a></td>
+      <td>{{ fila.alumno_ref }}</td>
+      <td><span class="estado estado-{{ fila.estado }}">{{ fila.etiqueta }}</span></td>
+      <td>{% if fila.pendiente_para_mi %}<strong>Tú</strong>{% else %}{{ fila.responsable or "—" }}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No hay expedientes asignados a tu cuenta.</p>
+{% endif %}
+{% endblock %}

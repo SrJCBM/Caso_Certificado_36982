@@ -8,13 +8,13 @@ Responsable: Danny · rama `consulta-qr`. Implementa el apartado 4.2 del README:
 |---|---|
 | `app/services/consulta.py` | Reglas: código opaco, estado mínimo, permiso temporal, revocación y cotejo de uso único. |
 | `app/routes/consulta.py` | Verificador público (`/verificar`, `/cotejo`) y páginas del titular (`/consulta/...`). |
-| `app/services/consulta_demo.py` | Respuestas de prueba mientras se integran acceso, expedientes y emisión. Solo con `CASE36982_CONSULTA_DEMO=1`. |
+| `app/services/consulta_demo.py` | Respuestas de prueba mientras se integran expedientes y emisión. La sesión y el TOTP son los de [acceso](acceso.md). Solo con `CASE36982_CONSULTA_DEMO=1`. |
 | `app/sql/consulta_documentos.sql` | Código opaco por documento. Sin nombre, cédula ni ruta de archivo. |
 | `app/sql/consulta_permisos.sql` | Permisos temporales. Guarda la huella SHA-256 de la referencia, nunca la referencia. |
 | `tests/test_consulta.py` | Pruebas del módulo, incluida la consulta simultánea. |
 | `compose.lan.yaml` y `deploy/Caddyfile` | Modo LAN: proxy HTTPS en TCP 443 y aplicación en red interna sin puerto publicado. |
 | `scripts/probar_red_local.py` | Pruebas de red local en modo laptop y LAN. |
-| `presentacion/caso36982-exposicion.pptx` | Presentación del equipo: estructura, diapositivas de Danny y topología, y espacios para los otros cuatro integrantes. |
+| `presentacion/caso36982-exposicion.pptx` | Presentación del equipo unificada: una diapositiva por integrante (decisión y prueba observada, tomadas de la guía y las pruebas de cada módulo), las de consulta y la topología. |
 
 ## Contratos con los demás módulos
 
@@ -57,6 +57,7 @@ Con Python local:
 ```powershell
 $env:CASE36982_CONSULTA_DEMO = "1"
 .\.venv\Scripts\python.exe -m flask --app app cargar-demo
+.\.venv\Scripts\python.exe -m flask --app app acceso-demo
 .\.venv\Scripts\python.exe -m flask --app app consulta-demo
 .\.venv\Scripts\python.exe -m flask --app app run --port 8080
 ```
@@ -67,22 +68,22 @@ Con Docker Compose:
 $env:CASE36982_CONSULTA_DEMO = "1"
 docker compose up --build --wait
 docker compose exec app flask --app app cargar-demo
+docker compose exec app flask --app app acceso-demo
 docker compose exec app flask --app app consulta-demo
-docker compose cp app:/data/alta-totp-ALU-DEMO-017.svg .
 ```
 
-`consulta-demo` crea semillas TOTP nuevas cada vez y guarda un SVG de alta por titular en la carpeta de datos. Abrir `alta-totp-ALU-DEMO-017.svg`, escanearlo con Google Authenticator en el teléfono del expositor y **borrar el SVG** después. Nunca se sube al repositorio.
+`acceso-demo` muestra una sola vez las contraseñas de prueba. El titular entra con `ana.quishpe`, abre «Vincular Authenticator» y escanea el QR con el teléfono del expositor. Ver la [guía de acceso](acceso.md).
 
 ### 2. Dos perfiles de navegador
 
 | Perfil | Papel | Cómo abrirlo |
 |---|---|---|
-| Titular | Graduada de EXP-017 | Perfil normal. Entrar en `http://127.0.0.1:8080/consulta/demo/entrar`. |
+| Titular | Graduada de EXP-017 | Perfil normal. Entrar en `http://127.0.0.1:8080/acceso/entrar`. |
 | Tercero | Empresa que verifica | Ventana InPrivate o un segundo perfil sin sesión. |
 
 ### 3. Guion
 
-1. **Titular.** Entrar como `ALU-DEMO-017`. Mostrar la constancia vigente, su QR estable y el título en trámite.
+1. **Titular.** Entrar como `ana.quishpe`. Mostrar la constancia vigente, su QR estable y el título en trámite.
 2. **Tercero.** Abrir el enlace del QR estable. Resultado: «Constancia temporal: Vigente», sin nombre ni expediente.
 3. **Titular.** «Compartir verificación» e ingresar el código de Authenticator. Aparece el QR temporal con vencimiento.
 4. **Titular.** Intentar de nuevo con el mismo código. Resultado: rechazado.
@@ -104,6 +105,7 @@ $env:CASE36982_CONSULTA_DEMO = "1"
 $env:CASE36982_LAN_HOST = "192.168.1.50"   # esa IPv4
 docker compose -f compose.yaml -f compose.lan.yaml up --build --wait
 docker compose -f compose.yaml -f compose.lan.yaml exec app flask --app app cargar-demo
+docker compose -f compose.yaml -f compose.lan.yaml exec app flask --app app acceso-demo
 docker compose -f compose.yaml -f compose.lan.yaml exec app flask --app app consulta-demo
 docker compose -f compose.yaml -f compose.lan.yaml cp proxy:/data/caddy/pki/authorities/local/root.crt .
 ```
@@ -152,5 +154,4 @@ Separar siempre lo que **se probó** de lo que **se diseñó**.
 ## Limitaciones conocidas
 
 - El límite de intentos vive en memoria: sirve para un proceso. En modo LAN, `CASE36982_PROXY=1` activa `ProxyFix` con un único salto confiable para obtener la IP real del cliente. No activarlo sin proxy delante, porque el cliente podría falsear `X-Forwarded-For`.
-- En modo demo, la anti-reutilización del TOTP vive en memoria y se reinicia con el proceso. La implementación de David la persiste.
 - El cotejo es simulado y lo indica en pantalla. La consulta oficial de títulos se ofrece aparte.

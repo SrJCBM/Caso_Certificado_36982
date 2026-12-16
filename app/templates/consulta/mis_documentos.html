@@ -2,12 +2,7 @@
 {% block titulo %}Mis documentos{% endblock %}
 {% block contenido %}
 <h1>Mis documentos</h1>
-{% if consulta_demo %}
-<form method="post" action="{{ url_for('consulta.demo_salir') }}" class="en-linea">
-  <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
-  <span>Sesión de prueba: {{ titular }}</span> <button type="submit">Salir</button>
-</form>
-{% endif %}
+<p><a href="{{ url_for('acceso.cuenta') }}">Mi cuenta</a> · Sesión: {{ titular }}</p>
 {% for item in documentos %}
 <section class="documento">
   <div>

@@ -5,9 +5,13 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       CASE36982_CONSULTA_DEMO: ${CASE36982_CONSULTA_DEMO:-0}
+      CASE36982_EXPEDIENTES_DEMO: ${CASE36982_EXPEDIENTES_DEMO:-0}
+      CASE36982_EMISION_EXIGIR_TOTP_DELEGADO: ${CASE36982_EMISION_EXIGIR_TOTP_DELEGADO:-0}
+      CASE36982_EMISION_DEMO: ${CASE36982_EMISION_DEMO:-0}
       CASE36982_URL_BASE: ${CASE36982_URL_BASE:-}
     volumes:
       - datos:/data
+      - claves:/claves
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/salud', timeout=2).close()"]
       interval: 2s
@@ -15,3 +19,4 @@ services:
       retries: 15
 volumes:
   datos:
+  claves:

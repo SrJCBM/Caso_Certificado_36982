@@ -19,10 +19,10 @@ Antes de implementar, lee los apartados 2, 4, 7 y 8 del README. Crea la rama asi
 | Integrante | Rama | Estado en main | Última entrega integrada | Evidencia y siguiente paso |
 |---|---|---|---|---|
 | Julio | `base-integracion` | Integrado | Arranque, migraciones, bitácora, CI y proveedor común de firma P-256 con pruebas. | [Ejecuciones de CI](https://github.com/SrJCBM/Caso_Certificado_36982/actions/workflows/ci.yml). Doménica y Jordy conectan sus documentos al contrato del README. |
-| David | `acceso` | Pendiente | — | Integrar sesiones, permisos y TOTP. |
-| Doménica | `expedientes` | Pendiente | — | Integrar expediente versionado, revisión por Registro y constancia UREG. |
-| Jordy | `emision-retiro` | Pendiente | — | Integrar acta, registro, legalización y entrega. |
-| Danny | `consulta-qr` | Integración parcial | QR estable y temporal, revocación, cotejo de un solo uso con verificación de titular y demo HTTPS limitada a la IP de prueba. | [PR #1](https://github.com/SrJCBM/Caso_Certificado_36982/pull/1). Pendientes: conectar identidad y TOTP con David, los proveedores con Doménica y Jordy, y probar el QR desde un teléfono. Ver [guía del módulo](docs/consulta-qr.md). |
+| David | `acceso` | Integrado | Sesión, asignaciones, TOTP, recuperación y adaptadores de identidad. | [PR #4](https://github.com/SrJCBM/Caso_Certificado_36982/pull/4). Pendiente probar el QR desde un celular en la LAN. |
+| Doménica | `expedientes` | Integrado | Versionado, revisión de Registro, constancia UREG y caducidad conectada a Emisión. | [PR #3](https://github.com/SrJCBM/Caso_Certificado_36982/pull/3). Pruebas de emisión con y sin constancia y reversión ante fallo al crear el QR. |
+| Danny | `consulta-qr` | Integrado | QR estable y temporal, proveedores de documentos, presentación unificada y portada ajustada al retiro presencial. | [PR #5](https://github.com/SrJCBM/Caso_Certificado_36982/pull/5). David completa la verificación física del QR en la LAN. |
+| Jordy | `emision-retiro` | Integrado | Acta, lote, legalización, entrega y revocación transaccional. TOTP de designación opcional. | [PR #2](https://github.com/SrJCBM/Caso_Certificado_36982/pull/2). [Ensayo integrado](docs/emision-retiro.md#ensayo-con-los-módulos-integrados). |
 
 Quien integra actualiza su fila en el mismo PR o commit. Usar «Integración parcial» si quedan tareas del módulo. Al completar la entrega, marcar «Integrado» y enlazar el PR o indicar la referencia verificable de la integración y el resultado de las pruebas. Actualizar la fila en cada entrega posterior.
 

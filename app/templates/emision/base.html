@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>{% block titulo %}Emisión y retiro{% endblock %} · Prototipo de titulación ESPE</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='emision/emision.css') }}">
+</head>
+<body>
+  <header>
+    <div>
+      <strong>Prototipo de titulación ESPE · Emisión y retiro</strong>
+      <span class="aviso">Datos ficticios · SNIESE simulado</span>
+    </div>
+    <div>
+      {% if emision_actor %}
+        <span>Sesión: <code>{{ emision_actor.actor_ref }}</code> ({{ emision_actor.rol }})</span>
+        {% if emision_demo %}
+          <form class="inline" method="post" action="{{ url_for('emision.demo_salir') }}">
+            <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
+            <button type="submit" class="sec">Cambiar actor demo</button>
+          </form>
+        {% endif %}
+      {% endif %}
+      <a href="{{ url_for('home.index') }}">Inicio</a>
+    </div>
+  </header>
+  <main>
+    {% with mensajes = get_flashed_messages() %}
+      {% for mensaje in mensajes %}<p class="flash" role="status">{{ mensaje }}</p>{% endfor %}
+    {% endwith %}
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer>
+    Módulo de emisión, registro SNIESE simulado, legalización y retiro presencial en Matriz (Caso 36982).
+  </footer>
+</body>
+</html>

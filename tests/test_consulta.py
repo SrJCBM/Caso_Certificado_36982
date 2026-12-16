@@ -290,23 +290,17 @@ class ConsultaTests(unittest.TestCase):
                                 data={"totp": "123456", "csrf": csrf})
         self.assertEqual(repetido.status_code, 403)
 
-    def test_rutas_demo_desactivadas_por_defecto(self):
-        cliente = self.app.test_client()
-        self.assertEqual(cliente.get("/consulta/demo/entrar").status_code, 404)
-
 
 class ConsultaDemoTests(unittest.TestCase):
-    def test_totp_rfc6238_vector_oficial(self):
-        # RFC 6238, apéndice B: secreto ASCII "12345678901234567890", T = 59 s, SHA-1.
-        secreto = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
-        self.assertEqual(consulta_demo.totp(secreto, 59 // 30), "287082")
-
     def test_modo_demo_de_extremo_a_extremo(self):
         workspace = tempfile.TemporaryDirectory()
         self.addCleanup(workspace.cleanup)
         reloj = Reloj()
         app = create_app({"TESTING": True, "DATABASE": Path(workspace.name) / "d.sqlite3",
                           "CONSULTA_DEMO": True, "CONSULTA_RELOJ": reloj})
+        app.extensions["consulta.totp"] = TotpFalso()
+        # Expedientes registra la constancia real. Esta prueba recorre solo el simulador.
+        app.extensions["consulta.proveedores"]["constancia"] = consulta_demo._proveedor("constancia")
         runner = app.test_cli_runner()
         self.assertNotEqual(runner.invoke(args=["consulta-demo"]).exit_code, 0)
         runner.invoke(args=["cargar-demo"])
@@ -316,14 +310,13 @@ class ConsultaDemoTests(unittest.TestCase):
         with app.app_context():
             documentos = consulta.documentos_del_titular("ALU-DEMO-017")
             codigo = next(f["codigo_publico"] for f, d in documentos if f["tipo"] == "constancia")
-            secreto = consulta_demo._leer()["totp"]["ALU-DEMO-017"]
             permiso = consulta.autorizar_consulta(
                 titular_ref="ALU-DEMO-017", codigo_publico=codigo,
-                codigo_totp=consulta_demo.totp(secreto, reloj.ahora // 30))
+                codigo_totp="123456")
             with self.assertRaises(consulta.ConsultaDenegada):
                 consulta.autorizar_consulta(
                     titular_ref="ALU-DEMO-017", codigo_publico=codigo,
-                    codigo_totp=consulta_demo.totp(secreto, reloj.ahora // 30))
+                    codigo_totp="123456")
 
         runner.invoke(args=["consulta-demo-legalizar"])
         with app.app_context():
@@ -332,8 +325,8 @@ class ConsultaDemoTests(unittest.TestCase):
                 referencia=permiso.referencia, nombre="Ana María Quishpe Ruiz",
                 programa="Ingeniería de Software", identificador="UREG-CT-2026-0017").coincide)
 
-        cliente = app.test_client()
-        self.assertEqual(cliente.get("/consulta/demo/entrar").status_code, 200)
+        # El modo demo simula documentos, nunca una sesión.
+        self.assertEqual(app.test_client().get("/consulta/mis-documentos").status_code, 401)
 
 
 if __name__ == "__main__":

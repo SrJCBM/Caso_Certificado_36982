@@ -1,0 +1,19 @@
+{% extends "consulta/base.html" %}
+{% block titulo %}Vincular Authenticator{% endblock %}
+{% block contenido %}
+<h1>Vincular Authenticator</h1>
+{% if error %}<p class="resultado error" role="alert">{{ error }}</p>{% endif %}
+<ol>
+  <li>Abre Google Authenticator y escanea este QR. No lo compartas ni le tomes capturas.</li>
+  <li>Escribe el código de seis dígitos que aparece en el teléfono.</li>
+</ol>
+<figure class="qr-grande" role="img" aria-label="QR privado para vincular Authenticator">{{ qr }}</figure>
+<details><summary>No puedo escanear el QR</summary><p>Clave para ingresar a mano: <code>{{ secreto }}</code></p></details>
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
+  <label for="codigo">Código de Authenticator</label>
+  <input id="codigo" name="codigo" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+  <button type="submit">Vincular</button>
+</form>
+<p class="nota">Si recargas la página se genera un QR distinto y el anterior deja de servir.</p>
+{% endblock %}
