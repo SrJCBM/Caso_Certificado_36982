@@ -13,8 +13,10 @@ Contratos con otros módulos. Cada uno se registra en ``app.extensions``:
 Operaciones que este módulo entrega:
 
 - Danny: ``proveedor_constancia`` queda registrado en ``consulta.proveedores["constancia"]``.
-- Jordy: ``version_aprobada`` para leer la versión aprobada y ``reemplazar_constancia``
-  para caducar la constancia dentro de la transacción que confirma la emisión del título.
+- Jordy: ``expediente_para_emision`` queda registrado en ``emision.expediente_aprobado`` y
+  ``caducar_constancia_por_titulo`` en ``emision.caducar_constancia``, con las firmas que
+  consume ``app/services/emision.py``. ``version_aprobada`` y ``reemplazar_constancia``
+  siguen disponibles como operaciones internas del módulo.
 """
 
 from dataclasses import dataclass, field
@@ -78,6 +80,8 @@ ACCION_PENDIENTE = {
 }
 EMISOR_CONSTANCIA = "Unidad de Registro (UREG) · ESPE · prototipo"
 ESTADO_PUBLICO_CONSTANCIA = {"vigente": "vigente", "reemplazada": "reemplazado", "anulada": "anulado"}
+# Emisión registra en la misma transacción su propio evento con la persona que legaliza.
+ACTOR_EMISION = "modulo-emision"
 
 LIMITE_RESPALDO_BYTES = 2 * 1024 * 1024
 MAXIMO_RESPALDOS = 5
@@ -110,6 +114,20 @@ class VersionAprobada:
     huella_sha256: str
     contenido: dict
     revision_id: int
+
+
+@dataclass(frozen=True)
+class ExpedienteParaEmision:
+    """Forma de ``emision.ExpedienteAprobado``: emisión lee estos atributos por nombre."""
+
+    expediente_id: str
+    version: int
+    titular_ref: str
+    nombre_titular: str
+    programa: str
+    expediente_sha256: str
+    fecha_expediente_completo: str
+    firma_valida: bool
 
 
 @dataclass
@@ -829,6 +847,59 @@ def reemplazar_constancia(expediente_id, *, actor_ref):
         registrar_evento(actor_ref=actor_ref, accion="constancia.reemplazar",
                          resultado="exito", expediente_id=expediente_id)
     return cursor.rowcount == 1
+
+
+def _fecha_local(iso):
+    momento = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    return momento.astimezone(ECUADOR).date().isoformat()
+
+
+def expediente_para_emision(expediente_id):
+    """``emision.expediente_aprobado``: versión vigente con revisión favorable de Registro.
+
+    Devuelve ``None`` mientras la versión vigente no tenga una revisión favorable. Si la
+    versión aprobada ya no verifica (copia o respaldo alterados, firma inválida), entrega
+    ``firma_valida=False`` para que emisión bloquee la operación y la registre.
+    ``fecha_expediente_completo`` es el día, en hora de Ecuador, de la revisión favorable.
+    """
+    titular = expediente(expediente_id)
+    fila = _version_vigente(expediente_id) if titular is not None else None
+    if fila is None:
+        return None
+    evaluacion = evaluar_version(fila)
+    revision = evaluacion.firmas.get("registro")
+    if revision is None or revision.fila["decision"] != "aprobada":
+        return None
+    contenido = evaluacion.contenido or {}
+    return ExpedienteParaEmision(
+        expediente_id=expediente_id,
+        version=fila["version"],
+        titular_ref=titular["alumno_ref"],
+        nombre_titular=str(contenido.get("nombre_titular", "")),
+        programa=str(contenido.get("programa", "")),
+        expediente_sha256=fila["huella_sha256"],
+        fecha_expediente_completo=_fecha_local(revision.fila["fecha_utc"]),
+        firma_valida=(
+            evaluacion.verificada
+            and {"carrera", "secretaria"} <= evaluacion.firmas.keys()
+            and contenido.get("titular_ref") == titular["alumno_ref"]
+        ),
+    )
+
+
+def caducar_constancia_por_titulo(expediente_id, version, titulo_ref):
+    """``emision.caducar_constancia``: se llama en la transacción que emite el título.
+
+    No confirma ni revierte. Devuelve ``False`` si el título no corresponde a la versión
+    vigente del expediente, y emisión revierte la operación. Si no hay constancia vigente
+    devuelve ``True``: la constancia es opcional y su ausencia no impide emitir el título.
+    ``titulo_ref`` no se guarda aquí; emisión conserva el vínculo entre título y versión.
+    """
+    vigente = _version_vigente(expediente_id) if expediente(expediente_id) else None
+    if vigente is None or vigente["version"] != version:
+        return False
+    reemplazar_constancia(expediente_id, actor_ref=ACTOR_EMISION)
+    return True
 
 
 def verificar_constancia(fila):

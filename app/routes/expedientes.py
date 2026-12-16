@@ -28,6 +28,9 @@ def init_app(app):
     app.extensions.setdefault("consulta.proveedores", {})["constancia"] = (
         expedientes.proveedor_constancia
     )
+    # Contrato con emisión: reemplaza los respaldos de prueba de su modo demo.
+    app.extensions["emision.expediente_aprobado"] = expedientes.expediente_para_emision
+    app.extensions["emision.caducar_constancia"] = expedientes.caducar_constancia_por_titulo
     app.register_blueprint(bp)
 
 

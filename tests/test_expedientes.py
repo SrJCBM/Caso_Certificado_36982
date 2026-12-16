@@ -339,6 +339,73 @@ class ContratosTests(ExpedientesBase):
         with self.assertRaisesRegex(OperacionDenegada, "rectificación"):
             self.informe(version_base=1, motivo="Corrección tardía.")
 
+    def test_emision_recibe_solo_la_version_vigente_aprobada(self):
+        obtener = self.app.extensions["emision.expediente_aprobado"]
+        with self.app.app_context():
+            self.assertIsNone(obtener("EXP-017"))
+            self.assertIsNone(obtener("../EXP-017"))
+        self.informe()
+        self.conformar()
+        self.revisar("observada", motivo="Falta el certificado de vinculación.")
+        with self.app.app_context():
+            self.assertIsNone(obtener("EXP-017"))
+        self.informe(version_base=1, motivo="Se adjunta el certificado de vinculación.",
+                     respaldos=[Respaldo("vinculacion.pdf", PDF_2)],
+                     conservar=[expedientes.hashlib.sha256(PDF).hexdigest()])
+        self.conformar(version=2)
+        self.revisar(version=2)
+        with self.app.app_context():
+            aprobado = obtener("EXP-017")
+            huella = get_db().execute(
+                "SELECT huella_sha256 FROM expediente_versiones WHERE version = 2").fetchone()[0]
+        self.assertEqual(
+            (aprobado.version, aprobado.titular_ref, aprobado.nombre_titular, aprobado.programa),
+            (2, "ALU-DEMO-017", "Ana María Quishpe Ruiz", "Ingeniería de Software"))
+        self.assertEqual(aprobado.expediente_sha256, huella)
+        self.assertRegex(aprobado.fecha_expediente_completo, r"^\d{4}-\d{2}-\d{2}$")
+        self.assertTrue(aprobado.firma_valida)
+
+    def test_version_alterada_llega_a_emision_con_firma_invalida(self):
+        self.aprobado()
+        self.ejecutar("UPDATE expediente_versiones SET contenido = "
+                      "replace(contenido, 'Ingeniería de Software', 'Ingeniería Civil')")
+        with self.app.app_context():
+            aprobado = self.app.extensions["emision.expediente_aprobado"]("EXP-017")
+        self.assertFalse(aprobado.firma_valida)
+
+    def test_emision_del_titulo_caduca_la_constancia_en_su_transaccion(self):
+        self.aprobado()
+        identificador = self.emitir()
+        caducar = self.app.extensions["emision.caducar_constancia"]
+        with self.app.app_context():
+            connection = get_db()
+            with self.assertRaises(RuntimeError):
+                with connection:
+                    connection.execute("BEGIN IMMEDIATE")
+                    self.assertTrue(caducar("EXP-017", 1, "TIT-DEMO-017"))
+                    raise RuntimeError("falla la última legalización")
+            self.assertEqual(expedientes.proveedor_constancia(identificador).estado, "vigente")
+            with connection:
+                connection.execute("BEGIN IMMEDIATE")
+                self.assertTrue(caducar("EXP-017", 1, "TIT-DEMO-017"))
+            self.assertEqual(expedientes.proveedor_constancia(identificador).estado, "reemplazado")
+        self.assertIn(("modulo-emision", "constancia.reemplazar", "exito"), self.auditoria())
+
+    def test_sin_constancia_emitida_el_titulo_puede_emitirse(self):
+        self.aprobado()
+        with self.app.app_context():
+            self.assertTrue(
+                self.app.extensions["emision.caducar_constancia"]("EXP-017", 1, "TIT-DEMO-017"))
+
+    def test_titulo_de_otra_version_no_caduca_la_constancia(self):
+        self.aprobado()
+        identificador = self.emitir()
+        caducar = self.app.extensions["emision.caducar_constancia"]
+        with self.app.app_context():
+            self.assertFalse(caducar("EXP-017", 2, "TIT-DEMO-017"))
+            self.assertFalse(caducar("EXP-999", 1, "TIT-DEMO-999"))
+            self.assertEqual(expedientes.proveedor_constancia(identificador).estado, "vigente")
+
     def test_cotejo_por_qr_temporal_con_la_constancia_real(self):
         self.aprobado()
         identificador = self.emitir()
