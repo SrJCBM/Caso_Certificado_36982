@@ -14,7 +14,7 @@ Responsable: Danny · rama `consulta-qr`. Implementa el apartado 4.2 del README:
 | `tests/test_consulta.py` | Pruebas del módulo, incluida la consulta simultánea. |
 | `compose.lan.yaml` y `deploy/Caddyfile` | Modo LAN: proxy HTTPS en TCP 443 y aplicación en red interna sin puerto publicado. |
 | `scripts/probar_red_local.py` | Pruebas de red local en modo laptop y LAN. |
-| `presentacion/caso36982-exposicion.pptx` | Presentación del equipo: estructura, diapositivas de Danny y topología, y espacios para los otros cuatro integrantes. |
+| `presentacion/caso36982-exposicion.pptx` | Presentación del equipo unificada: una diapositiva por integrante (decisión y prueba observada, tomadas de la guía y las pruebas de cada módulo), las de consulta y la topología. |
 
 ## Contratos con los demás módulos
 
