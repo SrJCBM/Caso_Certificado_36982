@@ -92,10 +92,15 @@ class AccesoTests(unittest.TestCase):
     # --- Contraseña y sesión -----------------------------------------------------------
 
     def test_claves_con_argon2id_y_cuentas_repetibles(self):
-        filas = self.sql("SELECT clave_phc FROM usuarios")
-        self.assertEqual(len(filas), len(acceso.CUENTAS_DEMO))
-        self.assertTrue(all(f[0].startswith("$argon2id$") for f in filas))
-        self.assertEqual(len({f[0] for f in filas}), len(filas))
+        filas = self.sql("SELECT usuario, rol, clave_phc FROM usuarios")
+        graduados = {f["usuario"] for f in filas if f["rol"] == "graduado"}
+        personal = {f["usuario"] for f in filas if f["rol"] != "graduado"}
+        self.assertEqual(graduados, {"ana.quishpe", "luis.andrade"})
+        self.assertEqual(len(personal), 9)
+        self.assertTrue({"registro-demo", "dir-ureg-01"} <= personal)
+        self.assertTrue({"op-sniese-01", "ventanilla-01"}.isdisjoint(personal))
+        self.assertTrue(all(f["clave_phc"].startswith("$argon2id$") for f in filas))
+        self.assertEqual(len({f["clave_phc"] for f in filas}), len(filas))
         self.assertIn("ya existen", self.correr("acceso-demo"))
 
     def test_error_generico_para_cuenta_inexistente_y_clave_incorrecta(self):

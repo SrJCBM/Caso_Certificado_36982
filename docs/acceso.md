@@ -24,9 +24,9 @@ docker compose exec app flask --app app consulta-demo
 | `ureg-demo` | `firmante_ureg` | EXP-017 |
 | `dir-ureg-01` | `director_registro` | EXP-017 |
 | `dir-dept-01` | `director_departamento` | EXP-017 |
-| `op-sniese-01` | `operador_sniese` | EXP-017 |
-| `ventanilla-01` | `operador_entrega` | EXP-017 |
 | `sec-gen-01`, `vicerrec-01`, `rector-01` | `secretaria_general`, `vicerrectorado`, `rectorado` | EXP-017 |
+
+Una base nueva genera nueve cuentas de personal y dos de graduados. Para revisar el expediente, preparar y cargar el lote, confirmar custodia y registrar la entrega, usa `registro-demo`. La autorización del lote corresponde por separado a `dir-ureg-01`. Las cuentas de pruebas creadas en una base anterior conservan su historial. Para ensayar con el nuevo conjunto, usa una instancia de Compose con volúmenes nuevos.
 
 Las referencias y las claves de firma coinciden con las que crean `expedientes-demo` y `emision-demo`.
 

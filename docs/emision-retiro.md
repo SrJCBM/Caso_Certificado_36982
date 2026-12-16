@@ -49,7 +49,7 @@ docker compose exec app flask --app app expedientes-demo
 docker compose exec app flask --app app emision-demo
 ```
 
-Usa la misma cuenta técnica de Registro para preparar, cargar y atender el retiro. El Director de Registro conserva la autorización independiente del lote. En el recorrido normal, comprueba el QR estable tras legalizar y registra una entrega. En el recorrido bloqueado, revoca la autorización antes de intentar la entrega. La prueba del QR desde un celular en la LAN queda pendiente de David.
+Usa `registro-demo` para revisar, preparar, cargar, confirmar custodia y atender el retiro. `dir-ureg-01` conserva la autorización independiente del lote. Este recorrido usa nueve cuentas de personal a lo largo de todas sus etapas. La [propuesta de cuatro roles operativos](../README.md#12-simplificación-del-ensayo-y-propuesta-institucional) y la legalización por promoción requieren validación institucional. En el recorrido normal, comprueba el QR estable tras legalizar y registra una entrega. En el recorrido bloqueado, revoca la autorización antes de intentar la entrega. La prueba del QR desde un celular en la LAN queda pendiente de David.
 
 ## Ensayo de Emisión en una copia aislada
 

@@ -84,8 +84,6 @@ CUENTAS_DEMO = (
     ("ureg-demo", "ureg-demo", "firmante_ureg", "ureg-demo-1"),
     ("dir-ureg-01", "dir-ureg-01", "director_registro", "dir-ureg-1"),
     ("dir-dept-01", "dir-dept-01", "director_departamento", "dir-dept-1"),
-    ("op-sniese-01", "op-sniese-01", "operador_sniese", "op-sniese-1"),
-    ("ventanilla-01", "ventanilla-01", "operador_entrega", None),
     ("sec-gen-01", "sec-gen-01", "secretaria_general", "sec-gen-1"),
     ("vicerrec-01", "vicerrec-01", "vicerrectorado", "vicerrec-1"),
     ("rector-01", "rector-01", "rectorado", "rector-1"),

@@ -60,6 +60,21 @@ La ESPE describe el certificado institucional como una acreditación de requisit
 - **Punto de entrega.** La demo usa matriz como alcance acordado. Habilitar sedes o extensiones es una ampliación sujeta a confirmar qué oficinas de la ESPE pueden entregar y custodiar títulos. Un token de retiro también queda como alternativa de análisis y requeriría aprobación institucional antes de sustituir la autorización firmada.
 - **Cómputo del registro.** Usar la fecha de emisión del acta para la regla del art. 85 del CES. Registrar aparte cuándo se completó el expediente, que es el hito usado en la explicación pública de la ESPE. [Preguntas frecuentes de la ESPE](https://www.espe.edu.ec/preguntas-frecuentes/).
 
+### 1.2. Simplificación del ensayo y propuesta institucional
+
+La [demo integrada](docs/emision-retiro.md#ensayo-con-los-módulos-integrados) prepara **nueve cuentas de personal y dos de graduados** sobre una base nueva. El Técnico de Registro usa una sola cuenta para revisar expedientes, preparar y cargar el lote, registrar la custodia y atender el retiro en Matriz. El Director de Registro autoriza el lote con su propia cuenta. Se conservan la autorización independiente, la huella del lote y la conciliación por título (S06, S13–S15).
+
+La propuesta institucional concentra la operación digital en **cuatro roles** (Dirección de Carrera, Secretaría Académica, Técnico de Registro y Dirección de Registro). Las autoridades que legalizan y el cotejo presencial en Matriz siguen formando parte del trámite. Antes de aplicar la propuesta se requiere validar estas decisiones con la ESPE.
+
+| Cambio propuesto | Control y condición de aceptación |
+|---|---|
+| UREG puede automatizar la constancia tras las tres firmas del acta. | Exigir revisión favorable, firmas válidas y la misma versión aprobada del expediente. Confirmar con UREG la autoridad que emite y el momento habilitante. Una revisión observada, un cambio de versión o una firma inválida deben bloquear la emisión. La simulación actual conserva al firmante de UREG. [Preguntas frecuentes de la ESPE](https://www.espe.edu.ec/preguntas-frecuentes/). |
+| Evaluar el retiro de la resolución de Departamento en producción. | La resolución sigue en la demo por el enunciado. Documentar con Secretaría y Registro qué control institucional autoriza la emisión y conserva la trazabilidad antes de retirar ese paso. [Normativa interna de la ESPE](https://usgn.espe.edu.ec/base-legal-normas-internas/). |
+| Tramitar la legalización por lote de promoción. | Cada autoridad conserva su identidad y suscripción. Un manifiesto firmado fija los títulos y sus versiones, y deja evidencia y excepciones por título. Validar si se puede reutilizar evidencia de Registro sin omitir una firma física exigida. S07, S19 y S23 siguen siendo criterios de aceptación. [Procedimiento de titulación ESPE, pp. 12–13](https://seguridad-ugt.espe.edu.ec/wp-content/uploads/2023/08/2023_uarg_prc_titulacion.pdf#page=12). |
+| Conservar el retiro presencial en Matriz. | Cotejar autorización vigente e identidad, consumir la autorización y registrar la entrega una sola vez. Mantener el aviso genérico y la consulta previamente al traslado. Matriz es el alcance del caso. S21–S24 protegen el retiro. |
+
+Para evaluar la acumulación de funciones en una cuenta técnica, comprobar asignación por expediente, MFA del personal y auditoría individual ([MITRE T1078](https://attack.mitre.org/techniques/T1078/) y [M1032](https://attack.mitre.org/mitigations/M1032/)). Para evaluar el lote, comprobar huella, firmas y conciliación por versión antes de continuar ([MITRE T1565.001](https://attack.mitre.org/techniques/T1565/001/)). El art. 85 del CES mantiene el registro previo a la entrega y el término desde el acta. [Reglamento de Régimen Académico del CES, p. 24](https://www.ces.gob.ec/wp-content/uploads/2025/05/Reglamento-de-Regimen-Academico.pdf#page=24).
+
 ### Primera reunión del equipo
 
 1. Pedir a Secretaría un trámite anonimizado y reconstruir el proceso actual por responsable. Anotar esperas, viajes, correcciones, documentos repetidos y fecha de cada hito. No inventar una duración inicial.
@@ -174,7 +189,7 @@ Cada celda indica el máximo permitido. **—** significa denegar. El servidor d
 
 No todos los actores necesitan descargar documentos originales. El acceso se limita a la función que desempeñan.
 
-**Ejemplo.** Si cambia el Director de carrera, su sesión pierde acceso a los expedientes que dejó de tener asignados y sus firmas anteriores conservan su valor histórico. Agregar un firmante consiste en asignarle el rol y el expediente con fecha de caducidad. Separar funciones: quien registra el expediente no firma la resolución ni registra el título en el SNIESE, aunque acumule roles. La suscripción del acta por el Director de carrera es una excepción prevista en el art. 43.
+**Ejemplo.** Si cambia el Director de carrera, su sesión pierde acceso a los expedientes que dejó de tener asignados y sus firmas anteriores conservan su valor histórico. Agregar un firmante consiste en asignarle el rol y el expediente con fecha de caducidad. El Técnico de Registro puede revisar el expediente, preparar el lote y cargarlo una vez autorizado. El Director de Registro autoriza el lote desde su propia cuenta y el Director de Departamento firma la resolución del caso. La aplicación comprueba la separación de quien prepara o carga respecto de quien autoriza, incluso si acumula roles.
 
 El visor entrega una representación limitada con identificador de sesión, fecha y marca de agua. Evitar enlaces al original, caché compartida y rutas de exportación. Una captura o fotografía sigue siendo posible. La marca disuade y facilita atribución, sin garantizar confidencialidad absoluta.
 

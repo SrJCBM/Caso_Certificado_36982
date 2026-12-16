@@ -115,7 +115,7 @@ class EmisionTests(unittest.TestCase):
         emision.autorizar_lote(actor=self.actores["dir_ureg"], lote_id=lote["id"], aprobar=True)
         exp = self.expedientes[exp_id]
         emision.cargar_y_conciliar_sniese(
-            actor=self.actores["op_sniese"],
+            actor=self.actores["tec_ureg"],
             lote_id=lote["id"],
             respuesta_sniese={
                 "aceptado": True,
@@ -487,7 +487,7 @@ class EmisionTests(unittest.TestCase):
         with self.app.app_context():
             titulo = self._completar_hasta_en_legalizacion("EXP-017")
             self._legalizar_completo(titulo["id"])
-            emision.confirmar_custodia_y_avisar(actor=self.actores["ventanilla"], titulo_id=titulo["id"])
+            emision.confirmar_custodia_y_avisar(actor=self.actores["tec_ureg"], titulo_id=titulo["id"])
             aut = emision.registrar_autorizacion_delegado(
                 actor=self.actores["alu17"], titulo_id=titulo["id"],
                 delegado_ref="DELEGADO-DEMO-01", delegado_nombre="Persona de prueba",
@@ -503,7 +503,7 @@ class EmisionTests(unittest.TestCase):
             connection.set_trace_callback(comprobar_lectura)
             try:
                 entrega = emision.registrar_entrega(
-                    actor=self.actores["ventanilla"], titulo_id=titulo["id"],
+                    actor=self.actores["tec_ureg"], titulo_id=titulo["id"],
                     modalidad="delegado", receptor_ref="DELEGADO-DEMO-01", autorizacion_id=aut["id"],
                 )
             finally:
