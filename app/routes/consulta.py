@@ -61,7 +61,7 @@ def hora_local(epoch):
 
 @bp.app_context_processor
 def utilidades():
-    return {"consulta_tipos": consulta.TIPOS, "consulta_demo": current_app.config["CONSULTA_DEMO"]}
+    return {"consulta_tipos": consulta.TIPOS}
 
 
 def _ahora_texto():
@@ -103,8 +103,6 @@ bp.add_app_template_global(_csrf_token, "consulta_csrf")
 def _titular_o_401():
     titular = consulta.identidad_actual()
     if titular is None:
-        if current_app.config["CONSULTA_DEMO"]:
-            return None
         abort(401)
     return titular
 
@@ -148,8 +146,6 @@ def cotejo():
 @bp.get("/consulta/mis-documentos")
 def mis_documentos():
     titular = _titular_o_401()
-    if titular is None:
-        return redirect(url_for("consulta.demo_entrar"))
     documentos = [
         {
             "codigo": fila["codigo_publico"],
@@ -174,8 +170,6 @@ def mis_documentos():
 @bp.route("/consulta/documentos/<codigo>/compartir", methods=["GET", "POST"])
 def compartir(codigo):
     titular = _titular_o_401()
-    if titular is None:
-        return redirect(url_for("consulta.demo_entrar"))
     if request.method == "GET":
         return render_template("consulta/compartir.html", codigo=codigo, error=None)
 
@@ -202,38 +196,9 @@ def compartir(codigo):
 @bp.post("/consulta/permisos/<int:permiso_id>/revocar")
 def revocar(permiso_id):
     titular = _titular_o_401()
-    if titular is None:
-        abort(401)
     _verificar_csrf()
     if consulta.revocar_permiso(titular_ref=titular, permiso_id=permiso_id):
         flash("La consulta temporal quedó anulada.")
     else:
         flash("La consulta ya no estaba disponible.")
     return redirect(url_for("consulta.mis_documentos"))
-
-
-# --- Identidad provisional (solo modo demo) ---------------------------------------------
-
-
-@bp.route("/consulta/demo/entrar", methods=["GET", "POST"])
-def demo_entrar():
-    if not current_app.config["CONSULTA_DEMO"]:
-        abort(404)
-    if request.method == "POST":
-        _verificar_csrf()
-        titular = request.form.get("titular")
-        if titular not in consulta_demo.TITULARES:
-            abort(400)
-        session.clear()
-        session["consulta_demo_titular"] = titular
-        return redirect(url_for("consulta.mis_documentos"))
-    return render_template("consulta/demo_entrar.html", titulares=consulta_demo.TITULARES)
-
-
-@bp.post("/consulta/demo/salir")
-def demo_salir():
-    if not current_app.config["CONSULTA_DEMO"]:
-        abort(404)
-    _verificar_csrf()
-    session.clear()
-    return redirect(url_for("consulta.demo_entrar"))

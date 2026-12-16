@@ -1,0 +1,20 @@
+{% extends "consulta/base.html" %}
+{% block titulo %}Mi cuenta{% endblock %}
+{% block contenido %}
+<h1>Mi cuenta</h1>
+<dl>
+  <dt>Usuario</dt><dd>{{ usuario.usuario }}</dd>
+  <dt>Rol</dt><dd>{{ rol }}</dd>
+  <dt>Authenticator</dt><dd>{{ "Vinculado" if usuario.totp_activo else "Sin vincular" }}</dd>
+</dl>
+{% if es_graduado %}<p><a href="{{ url_for('consulta.mis_documentos') }}">Mis documentos</a></p>{% endif %}
+{% if usuario.totp_activo %}
+<p><a href="{{ url_for('acceso.recuperar') }}">Cambiar de teléfono con un código de recuperación</a></p>
+{% else %}
+<p><a href="{{ url_for('acceso.authenticator') }}">Vincular Authenticator</a></p>
+{% endif %}
+<form method="post" action="{{ url_for('acceso.salir') }}">
+  <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
+  <button type="submit">Salir</button>
+</form>
+{% endblock %}

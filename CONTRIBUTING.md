@@ -19,10 +19,10 @@ Antes de implementar, lee los apartados 2, 4, 7 y 8 del README. Crea la rama asi
 | Integrante | Rama | Estado en main | Última entrega integrada | Evidencia y siguiente paso |
 |---|---|---|---|---|
 | Julio | `base-integracion` | Integrado | Arranque, migraciones, bitácora, CI y proveedor común de firma P-256 con pruebas. | [Ejecuciones de CI](https://github.com/SrJCBM/Caso_Certificado_36982/actions/workflows/ci.yml). Doménica y Jordy conectan sus documentos al contrato del README. |
-| David | `acceso` | Pendiente | — | Integrar sesiones, permisos y TOTP. |
+| David | `acceso` | Pendiente de fusionar | Cuentas Argon2id, sesiones revocables, permisos por rol y expediente, alta de Authenticator, TOTP persistente y recuperación. | [Guía del módulo](docs/acceso.md) y `tests/test_acceso.py`. Contratos de expedientes y emisión implementados y ensayados con sus ramas. Pendiente: fusionar y probar con un teléfono. |
 | Doménica | `expedientes` | Pendiente | — | Integrar expediente versionado, revisión por Registro y constancia UREG. |
 | Jordy | `emision-retiro` | Pendiente | — | Integrar acta, registro, legalización y entrega. |
-| Danny | `consulta-qr` | Integración parcial | QR estable y temporal, revocación, cotejo de un solo uso con verificación de titular y demo HTTPS limitada a la IP de prueba. | [PR #1](https://github.com/SrJCBM/Caso_Certificado_36982/pull/1). Pendientes: conectar identidad y TOTP con David, los proveedores con Doménica y Jordy, y probar el QR desde un teléfono. Ver [guía del módulo](docs/consulta-qr.md). |
+| Danny | `consulta-qr` | Integración parcial | QR estable y temporal, revocación, cotejo de un solo uso con verificación de titular y demo HTTPS limitada a la IP de prueba. | [PR #1](https://github.com/SrJCBM/Caso_Certificado_36982/pull/1). Identidad y TOTP conectados en la rama `acceso`. Pendientes: conectar los proveedores con Doménica y Jordy, y probar el QR desde un teléfono. Ver [guía del módulo](docs/consulta-qr.md). |
 
 Quien integra actualiza su fila en el mismo PR o commit. Usar «Integración parcial» si quedan tareas del módulo. Al completar la entrega, marcar «Integrado» y enlazar el PR o indicar la referencia verificable de la integración y el resultado de las pruebas. Actualizar la fila en cada entrega posterior.
 

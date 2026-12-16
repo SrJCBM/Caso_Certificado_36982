@@ -13,6 +13,10 @@ MIGRATIONS = (
     "sql/auditoria.sql",
     "sql/consulta_documentos.sql",
     "sql/consulta_permisos.sql",
+    "sql/acceso_usuarios.sql",
+    "sql/acceso_asignaciones.sql",
+    "sql/acceso_sesiones.sql",
+    "sql/acceso_recuperacion.sql",
 )
 
 
