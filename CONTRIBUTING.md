@@ -9,7 +9,8 @@ Antes de implementar, lee los apartados 2, 4, 7 y 8 del README. Crea la rama asi
 | `app/__init__.py` | Configuración de Flask y registro de Blueprints. |
 | `app/routes/` | Un archivo por módulo para recibir solicitudes y devolver páginas o respuestas. |
 | `app/services/` | Reglas de negocio por módulo. Crear la carpeta al incorporar el primer servicio. |
-| `app/templates/` | HTML. Agrupar las vistas nuevas en una subcarpeta por módulo. |
+| `app/templates/` | HTML. Agrupar las vistas nuevas en una subcarpeta por módulo. Cada vista extiende la `base.html` de su módulo, que hereda `layout.html` (menú por rol, barra superior y avance del trámite). |
+| `app/static/ui/` y `app/templates/ui/` | Estilo común en `app.css`, íconos SVG con la macro `icono()` de `iconos.html` y piezas compartidas de la interfaz. |
 | `app/db.py` y `app/sql/` | Conexión a SQLite y scripts del esquema. |
 | `tests/` y `.github/workflows/ci.yml` | Pruebas de la base y verificación en GitHub Actions. |
 | `Dockerfile` y `compose.yaml` | Construcción, arranque local y volumen de datos. |
@@ -99,6 +100,7 @@ Con el primer commit del módulo listo, publícalo con `git push -u origin exped
 ## Acuerdos de integración
 
 - Mantén tus rutas y plantillas en los archivos de tu módulo. Registra las rutas como Blueprint y acuerda con Julio su incorporación a `create_app`.
+- La CSP no permite `style="..."` ni `<style>` o `<script>` en línea. Usa las clases de `app/static/ui/app.css` y agrega ahí las que falten, sin hojas de estilo por módulo. Ocultar un botón según el rol es solo de interfaz: el servidor sigue validando rol, etapa y separación de funciones.
 - Usa `get_db()` para la conexión por solicitud. Entrega a Julio los cambios de esquema que requiera tu módulo. Conserva los datos existentes al integrar.
 - Propón una migración nueva con una sentencia SQL por archivo. Julio registra los archivos en orden dentro de `MIGRATIONS` en `app/db.py`. Los cambios sobre bases existentes se hacen con migraciones nuevas.
 - Usa `registrar_evento` de `app/services/auditoria.py` dentro de la misma transacción que el cambio. Pasa el identificador interno del actor, una acción fija del módulo, el ID de expediente cuando corresponda y un resultado (`exito`, `denegado` o `error`).
