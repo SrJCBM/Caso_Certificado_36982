@@ -1,9 +1,28 @@
 {% extends "consulta/base.html" %}
+{% from "ui/iconos.html" import icono %}
 {% block titulo %}Códigos de recuperación{% endblock %}
 {% block contenido %}
-<h1>Authenticator vinculado</h1>
-<p>Guarda estos códigos de recuperación fuera del teléfono. No se vuelven a mostrar.</p>
-<ul>{% for codigo in codigos %}<li><code>{{ codigo }}</code></li>{% endfor %}</ul>
-<p class="nota">El código que acabas de usar ya no sirve. Espera el siguiente para otra operación.</p>
-<p><a class="boton" href="{{ url_for('acceso.cuenta') }}">Ya los guardé</a></p>
+<div class="encabezado">
+  <div>
+    <span class="kicker">Seguridad de acceso</span>
+    <h1>Authenticator vinculado</h1>
+    <p>Guarda estos códigos de recuperación fuera del teléfono. No se vuelven a mostrar.</p>
+  </div>
+</div>
+
+<div class="rejilla">
+  <section class="accion col-7">
+    <h2>{{ icono('llave') }}Tus códigos de recuperación</h2>
+    <ul class="codigos">{% for codigo in codigos %}<li><code>{{ codigo }}</code></li>{% endfor %}</ul>
+    <a class="boton" href="{{ url_for('acceso.cuenta') }}">{{ icono('check') }}<span>Ya los guardé</span></a>
+  </section>
+  <section class="tarjeta tono-lavanda col-5">
+    <h2>{{ icono('info') }}Para qué sirven</h2>
+    <ul class="lista-iconos">
+      <li>{{ icono('candado') }}<span>Si pierdes el teléfono, uno de estos códigos te deja entrar y vincular otro.</span></li>
+      <li>{{ icono('documentos') }}<span>Anótalos en papel o en un gestor de contraseñas. Cada uno sirve una vez.</span></li>
+      <li>{{ icono('reloj') }}<span>El código que acabas de usar ya no sirve. Espera el siguiente para otra operación.</span></li>
+    </ul>
+  </section>
+</div>
 {% endblock %}

@@ -1,15 +1,33 @@
-{% extends "consulta/base.html" %}
+{% extends "ui/acceso.html" %}
+{% from "ui/iconos.html" import icono %}
 {% block titulo %}Entrar{% endblock %}
 {% block contenido %}
-<h1>Entrar</h1>
-{% if error %}<p class="resultado error" role="alert">{{ error }}</p>{% endif %}
-<form method="post" action="{{ url_for('acceso.entrar') }}">
-  <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
-  <label for="usuario">Usuario</label>
-  <input id="usuario" name="usuario" maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-  <label for="clave">Contraseña</label>
-  <input id="clave" name="clave" type="password" maxlength="128" autocomplete="current-password" required>
-  <button type="submit">Entrar</button>
-</form>
-<p class="nota">El personal confirma después con su código de Authenticator.</p>
+<div class="acceso-split acceso-grande">
+  <section class="acceso-panel">
+    <a class="acceso-marca" href="{{ url_for('home.index') }}">
+      <span class="marca-icono">{{ icono('birrete') }}</span>
+      <span><strong>Titulación ESPE</strong><small>Trámite en línea</small></span>
+    </a>
+    <h1>Acceso al sistema</h1>
+    <p>Un solo lugar para seguir el trámite, firmar cada etapa y compartir la verificación de tus documentos.</p>
+    <ul class="puntos">
+      <li><span class="punto">{{ icono('escudo') }}</span><span><strong>Firmas verificables</strong><small>Cada etapa queda firmada y verificada con su evidencia.</small></span></li>
+      <li><span class="punto">{{ icono('llave') }}</span><span><strong>Doble verificación</strong><small>El personal confirma con su código de Authenticator.</small></span></li>
+      <li><span class="punto">{{ icono('reloj') }}</span><span><strong>Consulta sin viajar</strong><small>Consulta el avance sin viajar a la universidad.</small></span></li>
+    </ul>
+  </section>
+  <section class="acceso-form">
+    <h2>Entrar</h2>
+    <p class="nota">El personal confirma después con su código de Authenticator.</p>
+    {% if error %}<p class="resultado error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="{{ url_for('acceso.entrar') }}">
+      <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
+      <label for="usuario">Usuario</label>
+      <input id="usuario" name="usuario" maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="ej. registro-demo" autofocus>
+      <label for="clave">Contraseña</label>
+      <input id="clave" name="clave" type="password" maxlength="128" autocomplete="current-password" required>
+      <button type="submit" class="boton-ancho">{{ icono('entrar') }}<span>Entrar</span></button>
+    </form>
+  </section>
+</div>
 {% endblock %}

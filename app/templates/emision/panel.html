@@ -1,250 +1,401 @@
 {% extends "emision/base.html" %}
+{% from "ui/iconos.html" import icono %}
 {% block titulo %}Panel institucional{% endblock %}
 {% block contenido %}
-<h1>Panel de emisión, registro SNIESE y entrega en Matriz</h1>
-<p>El servidor valida rol, separación de funciones, firmas P-256 y versión vigente en cada operación. El portal no recibe copias de cédulas.</p>
+{#- Ocultar botones por rol es solo de interfaz: el servidor valida rol, etapa y separación de funciones. -#}
+{% set yo = emision_actor %}
+{% set puede = {
+  'elaborar': yo.tiene_rol(permisos_emision['acta.elaborar']),
+  'resolucion': yo.tiene_rol(permisos_emision['resolucion.autorizar']),
+  'preparar': yo.tiene_rol(permisos_emision['lote.preparar']),
+  'autorizar_lote': yo.tiene_rol(permisos_emision['lote.autorizar']),
+  'cargar': yo.tiene_rol(permisos_emision['lote.cargar_sniese']),
+  'custodia': yo.tiene_rol(permisos_emision['titulo.custodia']),
+  'entregar': yo.tiene_rol(permisos_emision['retiro.entregar']),
+  'revocar': yo.tiene_rol(permisos_emision['retiro.revocar']),
+} %}
+{% set nombre_rol = {'director_carrera': 'Dirección de Carrera', 'secretario_academico': 'Secretaría Académica', 'director_registro': 'Dirección de Registro'} %}
+{% set nombre_etapa = {'registro': 'Registro', 'secretaria_general': 'Secretaría General', 'vicerrectorado': 'Vicerrectorado', 'rectorado': 'Rectorado', 'custodia_matriz': 'Custodia en Matriz'} %}
+{% set estado_acta = {'pendiente_firmas': ('Pendiente de firmas', 'lav'), 'emitida': ('Emitida', 'ok'), 'invalidada': ('Invalidada', 'neutro')} %}
+{% set estado_res = {'vigente': ('Vigente', 'ok'), 'invalidada': ('Invalidada', 'neutro')} %}
+{% set estado_lote = {'preparado': ('Preparado', 'lav'), 'autorizado': ('Autorizado', 'lav'), 'devuelto': ('Devuelto', 'warn'), 'cargado': ('Cargado', 'lav'), 'rechazado': ('Rechazado por SNIESE', 'error'), 'conciliado': ('Conciliado', 'ok'), 'con_discrepancia': ('Con discrepancia', 'warn')} %}
+{% set estado_item = {'pendiente': ('Pendiente', 'neutro'), 'conciliado': ('Conciliado', 'ok'), 'rechazado': ('Rechazado', 'error'), 'discrepancia': ('Discrepancia', 'warn')} %}
+{% set estado_titulo = {'en_tramite': ('En trámite', 'neutro'), 'en_legalizacion': ('En legalización', 'lav'), 'emitido': ('Emitido', 'ok'), 'disponible_matriz': ('Disponible en Matriz', 'ok'), 'entregado': ('Entregado', 'ok'), 'anulado': ('Anulado', 'error')} %}
+{% set estado_aut = {'vigente': ('Vigente', 'ok'), 'revocada': ('Revocada', 'neutro'), 'utilizada': ('Utilizada', 'neutro')} %}
+{% macro pill(mapa, clave) -%}
+{%- set par = mapa.get(clave, (clave, 'neutro')) -%}<span class="pill {{ par[1] }}">{{ par[0] }}</span>
+{%- endmacro %}
 
+<div class="encabezado">
+  <div>
+    <span class="kicker">Emisión y registro</span>
+    <h1>Panel de emisión, registro SNIESE y entrega en Matriz</h1>
+    <p>Acta, resolución, registro SNIESE, legalización y retiro. Solo ves las acciones de tu rol; la tarjeta resaltada es la que te toca.</p>
+  </div>
+</div>
+
+<div class="pila">
 {% if alertas %}
-<section class="card">
-  <h2>Alertas de integridad, conciliación y ventanilla</h2>
+<details {{ 'open' if alertas | length <= 3 }}>
+  <summary>{{ icono('alerta') }}Alertas de integridad, conciliación y ventanilla <span class="pill warn">{{ alertas | length }}</span></summary>
   {% for alerta in alertas %}
-    <div class="alerta">
-      <strong>{{ alerta.tipo }}</strong>
-      {% if alerta.expediente_id %}(<code>{{ alerta.expediente_id }}</code>){% endif %}
-      — {{ alerta.detalle }} · <small>{{ alerta.creado_utc }}</small>
-    </div>
+  <div class="alerta">
+    <span><strong>{{ alerta.tipo }}</strong>
+    {% if alerta.expediente_id %}(<code>{{ alerta.expediente_id }}</code>){% endif %}
+    — {{ alerta.detalle }} · <small>{{ alerta.creado_utc }}</small></span>
+  </div>
   {% endfor %}
-</section>
+</details>
 {% endif %}
 
 {% for item in resumenes %}
-<section class="card">
-  <h2>{{ item.expediente.id }} · Titular <code>{{ item.expediente.alumno_ref }}</code></h2>
-  <p>{{ item.expediente.descripcion }}</p>
-
-  <form class="inline" method="post" action="{{ url_for('emision.crear_acta', expediente_id=item.expediente.id) }}">
-    <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
-    <button type="submit">Elaborar acta consolidada (Secretario Académico)</button>
-  </form>
-
-  {% if item.actas %}
-  <h3>Actas consolidadas (Art. 43 · 3 suscripciones independientes)</h3>
-  <table>
-    <thead>
-      <tr><th>ID</th><th>Versión</th><th>Estado</th><th>Firmas</th><th>Plazo 45 días</th><th>Acciones</th></tr>
-    </thead>
-    <tbody>
-      {% for acta in item.actas %}
-      <tr>
-        <td>#{{ acta.id }}</td>
-        <td>v{{ acta.version }}</td>
-        <td>
-          <strong>{{ acta.estado }}</strong>
-          {% if acta.integridad_ok is sameas true %}<span class="ok">· Firmas OK</span>{% endif %}
-          {% if acta.integridad_ok is sameas false %}<span class="warn">· Firma inválida</span>{% endif %}
-        </td>
-        <td>
-          {% for f in acta.firmas %}
-            <div><code>{{ f.rol }}</code> ({{ f.firmante_ref }} · {{ f.clave_id }})</div>
-          {% else %}Sin firmas{% endfor %}
-        </td>
-        <td>
-          <div>Exp. completo: {{ acta.fecha_expediente_completo }}</div>
-          {% if acta.fecha_emision_utc %}<div>Acta emitida: {{ acta.fecha_emision_utc[:10] }}</div>{% endif %}
-          {% if acta.plazo.dias_restantes is not none %}
-            <div>Límite exigente: <strong>{{ acta.plazo.fecha_limite_exigente }}</strong> ({{ acta.plazo.dias_restantes }} días)</div>
-          {% endif %}
-        </td>
-        <td>
-          {% if acta.estado == 'pendiente_firmas' %}
-          <form class="inline" method="post" action="{{ url_for('emision.suscribir_acta', acta_id=acta.id) }}">
-            <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
-            <input type="hidden" name="version" value="{{ acta.version }}">
-            <button type="submit">Suscribir acta con mi rol</button>
-          </form>
-          {% endif %}
-          {% if acta.estado == 'emitida' %}
-          <form class="inline" method="post" action="{{ url_for('emision.autorizar_resolucion', expediente_id=item.expediente.id) }}">
-            <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
-            <input type="hidden" name="version" value="{{ acta.version }}">
-            <button type="submit">Autorizar resolución (Departamento)</button>
-          </form>
-          {% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+{% set exp = item.expediente %}
+{% set va = item.version_aprobada %}
+{#- Lotes que incluyen este expediente (los más recientes primero) y resoluciones ya incluidas en un lote activo. -#}
+{% set ns = namespace(lotes=[], en_lote=[]) %}
+{% for lote in lotes %}
+  {% set propios = lote['items'] | selectattr('expediente_id', 'equalto', exp.id) | list %}
+  {% if propios %}
+    {% set ns.lotes = ns.lotes + [(lote, propios[0])] %}
+    {% if lote.estado != 'devuelto' %}{% set ns.en_lote = ns.en_lote + (propios | map(attribute='resolucion_id') | list) %}{% endif %}
   {% endif %}
+{% endfor %}
+{% set acta = item.actas[0] if item.actas else none %}
+{% set acta_al_dia = acta is not none and va is not none and acta.version == va and acta.estado != 'invalidada' %}
+{% set firmas_acta = acta.firmas | map(attribute='etapa') | list if acta else [] %}
+{% set res = item.resoluciones[0] if item.resoluciones else none %}
+{% set res_al_dia = res is not none and res.estado == 'vigente' and res.version == va %}
+{% set lote_par = ns.lotes[0] if ns.lotes else none %}
 
-  {% if item.resoluciones %}
-  <h3>Resoluciones de Departamento</h3>
-  <table>
-    <thead><tr><th>Código</th><th>Versión</th><th>Autorizado por</th><th>Estado</th><th>Preparar lote</th></tr></thead>
-    <tbody>
-      {% for res in item.resoluciones %}
-      <tr>
-        <td><code>{{ res.codigo_resolucion }}</code></td>
-        <td>v{{ res.version }}</td>
-        <td><code>{{ res.autorizado_por }}</code></td>
-        <td>{{ res.estado }} {% if res.integridad_ok %}<span class="ok">· Firma OK</span>{% else %}<span class="warn">· Inválida</span>{% endif %}</td>
-        <td>
-          {% if res.estado == 'vigente' %}
-          <form class="inline" method="post" action="{{ url_for('emision.preparar_lote') }}">
-            <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
-            <input type="hidden" name="resolucion_ids" value="{{ res.id }}">
-            <button type="submit">Preparar lote SNIESE</button>
-          </form>
-          {% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
+{#- Acciones que corresponden a la persona en este expediente. -#}
+{% set accion_acta = (puede.elaborar and va is not none and not acta_al_dia)
+   or (acta_al_dia and acta.estado == 'pendiente_firmas' and yo.rol in roles_acta and yo.rol not in firmas_acta) %}
+{% set accion_res = (puede.resolucion and acta_al_dia and acta.estado == 'emitida' and not res_al_dia and acta.elaborado_por != yo.actor_ref)
+   or (puede.preparar and res_al_dia and res.id not in ns.en_lote) %}
+{% set accion_lote = lote_par is not none and (
+     (lote_par[0].estado == 'preparado' and puede.autorizar_lote and lote_par[0].preparado_por != yo.actor_ref)
+     or (lote_par[0].estado in ('autorizado', 'rechazado') and puede.cargar)) %}
+{% set ns_t = namespace(legalizar=false, custodia=false, retiro=false) %}
+{% for tit in item.titulos %}
+  {% set firmadas = tit.firmas_legalizacion | map(attribute='etapa') | list %}
+  {% for etapa in etapas_legalizacion %}
+    {% if tit.estado == 'en_legalizacion' and rol_por_etapa[etapa] == yo.rol and etapa not in firmadas %}{% set ns_t.legalizar = true %}{% endif %}
+  {% endfor %}
+  {% if tit.estado == 'emitido' and puede.custodia %}{% set ns_t.custodia = true %}{% endif %}
+  {% if puede.entregar and tit.estado == 'disponible_matriz' %}{% set ns_t.retiro = true %}{% endif %}
+{% endfor %}
 
-  {% if item.titulos %}
-  <h3>Títulos, legalización (4 instancias), traspasos y retiro en Matriz</h3>
-  {% for tit in item.titulos %}
-    <div class="card">
-      <p>
-        <strong>Título <code>{{ tit.documento_ref }}</code></strong> · v{{ tit.version }} ·
-        Estado: <strong>{{ tit.estado }}</strong> ·
-        {% if tit.integridad_ok %}<span class="ok">Integridad criptográfica verificada</span>{% else %}<span class="warn">Integridad inválida</span>{% endif %}
-        {% if tit.codigo_qr %} · <a href="{{ url_for('consulta.verificar', codigo=tit.codigo_qr) }}">Ver QR estable</a>{% endif %}
-      </p>
-      <p>
-        <strong>Firmas de legalización:</strong>
-        {% for f in tit.firmas_legalizacion %}<code>{{ f.etapa }}</code> {% else %}Ninguna{% endfor %}
-        · <strong>Traspasos registrados:</strong>
-        {% for t in tit.traspasos %}<code>{{ t.etapa }}</code> ({{ t.responsable_ref }}) {% else %}Ninguno{% endfor %}
-      </p>
+<section class="bloque-expediente">
+  <div class="tarjeta-titulo">
+    <h2><span class="chip-icono">{{ icono('expedientes') }}</span>{{ exp.id }} · Titular <code>{{ exp.alumno_ref }}</code></h2>
+    {% if va is not none %}<span class="pill ok">Versión aprobada {{ va }}</span>{% else %}<span class="pill neutro">Sin versión aprobada</span>{% endif %}
+  </div>
+  {% if exp.descripcion %}<p class="nota">{{ exp.descripcion }}</p>{% endif %}
 
-      {% if tit.estado == 'en_legalizacion' %}
-      <div class="fila-acciones">
-        {% for etapa in etapas_legalizacion %}
-        <form class="inline" method="post" action="{{ url_for('emision.legalizar_titulo', titulo_id=tit.id) }}">
-          <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
-          <input type="hidden" name="etapa" value="{{ etapa }}">
-          <input type="text" name="observacion" placeholder="Observación traspaso (opcional)" maxlength="200">
-          <button type="submit">Legalizar: {{ etapa }}</button>
-        </form>
-        {% endfor %}
-      </div>
-      {% endif %}
-
-      {% if tit.estado == 'emitido' %}
-      <form class="inline" method="post" action="{{ url_for('emision.confirmar_custodia', titulo_id=tit.id) }}">
-        <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
-        <input type="text" name="observacion" placeholder="Nota de custodia en Matriz" maxlength="200">
-        <button type="submit">Confirmar custodia en Matriz y emitir aviso</button>
-      </form>
-      {% endif %}
-
-      {% if tit.aviso %}
-      <p><strong>Aviso genérico al graduado ({{ tit.aviso_disponible_utc }}):</strong> {{ tit.aviso }}</p>
-      {% endif %}
-
-      {% if tit.autorizaciones %}
-      <p><strong>Autorizaciones delegadas registradas:</strong></p>
-      <ul>
-        {% for aut in tit.autorizaciones %}
-        <li>
-          Delegado <code>{{ aut.delegado_ref }}</code> ({{ aut.delegado_nombre }}) — <strong>{{ aut.estado }}</strong>
-          {% if aut.motivo_revocacion %}({{ aut.motivo_revocacion }}){% endif %}
-          {% if aut.estado == 'vigente' %}
-          <form class="inline" method="post" action="{{ url_for('emision.revocar_autorizacion', autorizacion_id=aut.id) }}">
-            <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
-            <input type="hidden" name="motivo" value="Revocación registrada por ventanilla">
-            <button type="submit" class="peligro">Revocar</button>
-          </form>
-          {% endif %}
-        </li>
+  <div class="rejilla">
+    {# ---------- 1. Acta consolidada ---------- #}
+    <section class="{{ 'accion' if accion_acta else 'tarjeta' }} col-4">
+      <div class="tarjeta-titulo"><h2><span class="chip-icono lavanda">{{ icono('firma') }}</span>Acta consolidada</h2>
+        {% if acta %}{{ pill(estado_acta, acta.estado) }}{% endif %}</div>
+      {% if acta %}
+      <p class="nota">Acta #{{ acta.id }} · versión {{ acta.version }}{% if va is not none and acta.version != va %} · <strong>versión sustituida</strong>{% endif %}
+        {% if acta.integridad_ok is sameas true %} · <span class="ok">Firmas OK</span>{% endif %}
+        {% if acta.integridad_ok is sameas false %} · <span class="warn">Firma inválida</span>{% endif %}</p>
+      <p class="etiqueta-mini">Art. 43 · 3 suscripciones independientes</p>
+      <ul class="lista-mini">
+        {% for rol in roles_acta %}
+        {% set firma = acta.firmas | selectattr('etapa', 'equalto', rol) | first %}
+        <li>{% if firma %}<span class="pill ok">{{ icono('check') }}{{ nombre_rol[rol] }}</span><code title="Clave {{ firma.clave_id }}">{{ firma.firmante_ref }}</code>
+          {% else %}<span class="pill {{ 'lav' if rol == yo.rol else 'neutro' }}">{{ nombre_rol[rol] }}</span><span class="nota">{{ 'tu firma' if rol == yo.rol else 'pendiente' }}</span>{% endif %}</li>
         {% endfor %}
       </ul>
+      <dl>
+        <dt>Expediente completo</dt><dd>{{ acta.fecha_expediente_completo }}</dd>
+        {% if acta.fecha_emision_utc %}<dt>Acta emitida</dt><dd>{{ acta.fecha_emision_utc[:10] }}</dd>{% endif %}
+        {% if acta.plazo.dias_restantes is not none %}<dt>Plazo 45 días</dt><dd><strong>{{ acta.plazo.fecha_limite_exigente }}</strong> ({{ acta.plazo.dias_restantes }} días)</dd>{% endif %}
+      </dl>
+      {% else %}
+      <p class="vacio">Sin acta. La elabora Secretaría Académica cuando Registro aprueba el expediente.</p>
       {% endif %}
 
-      {% if tit.estado == 'disponible_matriz' %}
-      <form class="inline" method="post" action="{{ url_for('emision.entregar_titulo', titulo_id=tit.id) }}">
+      {% if puede.elaborar and va is not none and not acta_al_dia %}
+      <form method="post" action="{{ url_for('emision.crear_acta', expediente_id=exp.id) }}">
         <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
-        <select name="modalidad">
-          <option value="personal">Retiro personal (titular)</option>
-          <option value="delegado">Retiro delegado (tercero)</option>
-        </select>
-        <input type="text" name="receptor_ref" placeholder="Ref. cédula cotejada (ej. ALU-DEMO-017)" required maxlength="64">
-        <select name="cotejo_conforme">
-          <option value="si">Cotejo presencial conforme</option>
-          <option value="no">Cotejo no conforme (bloquear)</option>
-        </select>
-        <input type="text" name="motivo_bloqueo" placeholder="Motivo si bloquea" maxlength="200">
-        <button type="submit">Registrar entrega en Matriz</button>
+        <button type="submit">{{ icono('firma') }}<span>Elaborar acta consolidada{% if acta %} (versión {{ va }}){% endif %}</span></button>
       </form>
       {% endif %}
-
-      {% if tit.entrega %}
-      <p class="ok">
-        Entregado una única vez en {{ tit.entrega.punto_entrega }} ({{ tit.entrega.modalidad }}) a
-        <code>{{ tit.entrega.receptor_ref }}</code> por operador <code>{{ tit.entrega.operador_ref }}</code> el {{ tit.entrega.entregado_utc }}.
-      </p>
+      {% if acta_al_dia and acta.estado == 'pendiente_firmas' and yo.rol in roles_acta %}
+        {% if yo.rol not in firmas_acta %}
+        <form method="post" action="{{ url_for('emision.suscribir_acta', acta_id=acta.id) }}">
+          <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
+          <input type="hidden" name="version" value="{{ acta.version }}">
+          <button type="submit">{{ icono('firma') }}<span>Suscribir acta</span></button>
+        </form>
+        {% else %}
+        <p class="nota">{{ icono('check') }} Ya suscribiste esta acta. Faltan las otras firmas.</p>
+        {% endif %}
       {% endif %}
-    </div>
-  {% endfor %}
-  {% endif %}
+
+      {% if item.actas | length > 1 %}
+      <details>
+        <summary>Versiones anteriores ({{ item.actas | length - 1 }})</summary>
+        <ul class="lista-mini">{% for anterior in item.actas[1:] %}<li>Acta #{{ anterior.id }} · v{{ anterior.version }} · {{ pill(estado_acta, anterior.estado) }}</li>{% endfor %}</ul>
+      </details>
+      {% endif %}
+    </section>
+
+    {# ---------- 2. Resolución de Departamento ---------- #}
+    <section class="{{ 'accion' if accion_res else 'tarjeta' }} col-4">
+      <div class="tarjeta-titulo"><h2><span class="chip-icono cielo">{{ icono('documentos') }}</span>Resolución</h2>
+        {% if res %}{{ pill(estado_res, res.estado) }}{% endif %}</div>
+      {% if res %}
+      <dl>
+        <dt>Código</dt><dd><code>{{ res.codigo_resolucion }}</code></dd>
+        <dt>Versión</dt><dd>v{{ res.version }}{% if va is not none and res.version != va %} · sustituida{% endif %}</dd>
+        <dt>Autorizó</dt><dd><code>{{ res.autorizado_por }}</code></dd>
+        <dt>Firma</dt><dd>{% if res.integridad_ok %}<span class="ok">verificada</span>{% else %}<span class="warn">inválida</span>{% endif %}</dd>
+      </dl>
+      {% else %}
+      <p class="vacio">Sin resolución. Dirección de Departamento la autoriza cuando el acta tiene las tres firmas.</p>
+      {% endif %}
+
+      {% if puede.resolucion and acta_al_dia and acta.estado == 'emitida' and not res_al_dia %}
+        {% if acta.elaborado_por != yo.actor_ref %}
+        <form method="post" action="{{ url_for('emision.autorizar_resolucion', expediente_id=exp.id) }}">
+          <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
+          <input type="hidden" name="version" value="{{ acta.version }}">
+          <button type="submit">{{ icono('escudo') }}<span>Autorizar resolución</span></button>
+        </form>
+        {% else %}
+        <p class="nota">Separación de funciones: quien elaboró el acta no puede autorizar la resolución.</p>
+        {% endif %}
+      {% endif %}
+      {% if puede.preparar and res_al_dia %}
+        {% if res.id not in ns.en_lote %}
+        <form method="post" action="{{ url_for('emision.preparar_lote') }}">
+          <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
+          <input type="hidden" name="resolucion_ids" value="{{ res.id }}">
+          <button type="submit">{{ icono('lote') }}<span>Preparar lote SNIESE</span></button>
+        </form>
+        {% else %}
+        <p class="nota">{{ icono('check') }} La resolución ya está en un lote SNIESE.</p>
+        {% endif %}
+      {% endif %}
+
+      {% if item.resoluciones | length > 1 %}
+      <details>
+        <summary>Versiones anteriores ({{ item.resoluciones | length - 1 }})</summary>
+        <ul class="lista-mini">{% for anterior in item.resoluciones[1:] %}<li><code>{{ anterior.codigo_resolucion }}</code> · v{{ anterior.version }} · {{ pill(estado_res, anterior.estado) }}</li>{% endfor %}</ul>
+      </details>
+      {% endif %}
+    </section>
+
+    {# ---------- 3. Lote SNIESE ---------- #}
+    <section class="{{ 'accion' if accion_lote else 'tarjeta' }} col-4">
+      <div class="tarjeta-titulo"><h2><span class="chip-icono">{{ icono('lote') }}</span>Lote SNIESE</h2>
+        {% if lote_par %}{{ pill(estado_lote, lote_par[0].estado) }}{% endif %}</div>
+      {% if lote_par %}
+      {% set lote = lote_par[0] %}
+      {% set propio = lote_par[1] %}
+      <dl>
+        <dt>Código</dt><dd><code>{{ lote.codigo_lote }}</code></dd>
+        <dt>Conciliación</dt><dd>{{ pill(estado_item, propio.estado_conciliacion) }}{% if propio.numero_registro_sniese %} <code>{{ propio.numero_registro_sniese }}</code>{% endif %}</dd>
+        <dt>Prepara</dt><dd><code>{{ lote.preparado_por }}</code></dd>
+        {% if lote.autorizado_por %}<dt>Autoriza</dt><dd><code>{{ lote.autorizado_por }}</code></dd>{% endif %}
+        {% if lote.cargado_por %}<dt>Carga</dt><dd><code>{{ lote.cargado_por }}</code> ({{ lote.intentos_carga }} int.)</dd>{% endif %}
+        <dt>Huella</dt><dd><code>{{ lote.archivo_sha256[:16] }}…</code> {% if lote.integridad_archivo_ok %}<span class="ok">OK</span>{% else %}<span class="warn">Alterado</span>{% endif %}</dd>
+      </dl>
+      {% if lote.motivo_estado %}<p class="nota">{{ lote.motivo_estado }}</p>{% endif %}
+
+      {% if lote.estado == 'preparado' and puede.autorizar_lote %}
+        {% if lote.preparado_por != yo.actor_ref %}
+        <form method="post" action="{{ url_for('emision.autorizar_lote', lote_id=lote.id) }}">
+          <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
+          <input type="hidden" name="decision" value="aprobar">
+          <button type="submit">{{ icono('check') }}<span>Autorizar lote</span></button>
+        </form>
+        <form class="inline" method="post" action="{{ url_for('emision.autorizar_lote', lote_id=lote.id) }}">
+          <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
+          <input type="hidden" name="decision" value="devolver">
+          <input type="text" name="motivo" placeholder="Motivo de la devolución" aria-label="Motivo de la devolución" required maxlength="200">
+          <button type="submit" class="secundario">Devolver</button>
+        </form>
+        {% else %}
+        <p class="nota">Separación de funciones: quien preparó el lote no puede autorizarlo.</p>
+        {% endif %}
+      {% endif %}
+      {% if lote.estado in ('autorizado', 'rechazado') and puede.cargar %}
+      <form class="inline" method="post" action="{{ url_for('emision.cargar_sniese', lote_id=lote.id) }}">
+        <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
+        <select name="escenario" aria-label="Respuesta simulada de SNIESE">
+          <option value="ok">SNIESE confirma y concilia</option>
+          <option value="rechazo">SNIESE rechaza carga</option>
+          <option value="ajeno">SNIESE devuelve título ajeno (alerta S13)</option>
+        </select>
+        <button type="submit">{{ icono('lote') }}<span>Cargar y conciliar</span></button>
+      </form>
+      {% endif %}
+      {% else %}
+      <p class="vacio">Sin lote. Técnico de Registro lo prepara con la resolución vigente y Dirección de Registro lo autoriza.</p>
+      {% endif %}
+    </section>
+
+    {# ---------- 4. Título y legalización ---------- #}
+    <section class="{{ 'accion' if (ns_t.legalizar or ns_t.custodia) else 'tarjeta' }} col-6">
+      <div class="tarjeta-titulo"><h2><span class="chip-icono lavanda">{{ icono('emision') }}</span>Título y legalización</h2></div>
+      {% for tit in item.titulos %}
+      {% set firmadas = tit.firmas_legalizacion | map(attribute='etapa') | list %}
+      {% set siguiente = etapas_legalizacion | reject('in', firmadas) | first %}
+      <div class="{{ 'subtarjeta' if not loop.first else '' }}">
+        <p><strong>Título <code>{{ tit.documento_ref }}</code></strong> · v{{ tit.version }} {{ pill(estado_titulo, tit.estado) }}</p>
+        <p class="nota">{% if tit.integridad_ok %}<span class="ok">Integridad criptográfica verificada</span>{% else %}<span class="warn">Integridad inválida</span>{% endif %}
+          {% if tit.codigo_qr %} · <a href="{{ url_for('consulta.verificar', codigo=tit.codigo_qr) }}">Ver QR estable</a>{% endif %}</p>
+        <p class="etiqueta-mini">Legalización · 4 instancias en orden</p>
+        <div class="pills">
+          {% for etapa in etapas_legalizacion %}
+          {% if etapa in firmadas %}<span class="pill ok">{{ icono('check') }}{{ nombre_etapa[etapa] }}</span>
+          {% elif tit.estado == 'en_legalizacion' and etapa == siguiente %}<span class="pill lav">{{ nombre_etapa[etapa] }}</span>
+          {% else %}<span class="pill neutro">{{ nombre_etapa[etapa] }}</span>{% endif %}
+          {% endfor %}
+        </div>
+        {% if tit.traspasos %}
+        <p class="nota">Traspasos: {% for t in tit.traspasos %}{{ nombre_etapa.get(t.etapa, t.etapa) }} (<code>{{ t.responsable_ref }}</code>){{ ', ' if not loop.last }}{% endfor %}</p>
+        {% endif %}
+
+        {% if tit.estado == 'en_legalizacion' %}
+        {% for etapa in etapas_legalizacion %}
+          {% if rol_por_etapa[etapa] == yo.rol and etapa not in firmadas %}
+            {% if etapa == siguiente %}
+            <form class="inline" method="post" action="{{ url_for('emision.legalizar_titulo', titulo_id=tit.id) }}">
+              <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
+              <input type="hidden" name="etapa" value="{{ etapa }}">
+              <input type="text" name="observacion" placeholder="Observación del traspaso (opcional)" aria-label="Observación del traspaso" maxlength="200">
+              <button type="submit">{{ icono('firma') }}<span>Legalizar: {{ nombre_etapa[etapa] }}</span></button>
+            </form>
+            {% else %}
+            <p class="nota">{{ icono('reloj') }} Tu firma ({{ nombre_etapa[etapa] }}) se habilita cuando firme {{ nombre_etapa[siguiente] }}.</p>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+        {% endif %}
+
+        {% if tit.estado == 'emitido' and puede.custodia %}
+        <form class="inline" method="post" action="{{ url_for('emision.confirmar_custodia', titulo_id=tit.id) }}">
+          <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
+          <input type="text" name="observacion" placeholder="Nota de custodia en Matriz" aria-label="Nota de custodia en Matriz" maxlength="200">
+          <button type="submit">{{ icono('retiro') }}<span>Confirmar custodia en Matriz y emitir aviso</span></button>
+        </form>
+        {% endif %}
+
+        {% if tit.aviso %}
+        <p class="nota"><strong>Aviso genérico al graduado ({{ tit.aviso_disponible_utc }}):</strong> {{ tit.aviso }}</p>
+        {% endif %}
+      </div>
+      {% else %}
+      <p class="vacio">El título se genera cuando SNIESE concilia el lote.</p>
+      {% endfor %}
+    </section>
+
+    {# ---------- 5. Retiro en Matriz ---------- #}
+    <section class="{{ 'accion' if ns_t.retiro else 'tarjeta' }} col-6">
+      <div class="tarjeta-titulo"><h2><span class="chip-icono cielo">{{ icono('retiro') }}</span>Retiro en Matriz</h2></div>
+      {% set ns_r = namespace(algo=false) %}
+      {% for tit in item.titulos %}
+        {% if tit.autorizaciones or tit.entrega or tit.estado == 'disponible_matriz' %}
+        {% set ns_r.algo = true %}
+        <div class="{{ 'subtarjeta' if not loop.first else '' }}">
+          {% if item.titulos | length > 1 %}<p><strong>Título <code>{{ tit.documento_ref }}</code></strong></p>{% endif %}
+          {% if tit.autorizaciones %}
+          <p class="etiqueta-mini">Autorizaciones delegadas</p>
+          <ul class="lista-mini">
+            {% for aut in tit.autorizaciones %}
+            <li>
+              <span>Delegado <code>{{ aut.delegado_ref }}</code> ({{ aut.delegado_nombre }}) {{ pill(estado_aut, aut.estado) }}
+              {% if aut.motivo_revocacion %}<small>{{ aut.motivo_revocacion }}</small>{% endif %}</span>
+              {% if aut.estado == 'vigente' and puede.revocar %}
+              <form class="inline" method="post" action="{{ url_for('emision.revocar_autorizacion', autorizacion_id=aut.id) }}">
+                <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
+                <input type="hidden" name="motivo" value="Revocación registrada por ventanilla">
+                <button type="submit" class="peligro">Revocar</button>
+              </form>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+
+          {% if tit.estado == 'disponible_matriz' and puede.entregar %}
+          <form method="post" action="{{ url_for('emision.entregar_titulo', titulo_id=tit.id) }}">
+            <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
+            <div class="rejilla">
+              <div class="col-6">
+                <label for="modalidad-{{ tit.id }}">Modalidad</label>
+                <select id="modalidad-{{ tit.id }}" name="modalidad">
+                  <option value="personal">Retiro personal (titular)</option>
+                  <option value="delegado">Retiro delegado (tercero)</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label for="receptor-{{ tit.id }}">Cédula cotejada (referencia)</label>
+                <input id="receptor-{{ tit.id }}" type="text" name="receptor_ref" placeholder="ej. ALU-DEMO-017" required maxlength="64">
+              </div>
+              <div class="col-6">
+                <label for="cotejo-{{ tit.id }}">Cotejo presencial</label>
+                <select id="cotejo-{{ tit.id }}" name="cotejo_conforme">
+                  <option value="si">Conforme</option>
+                  <option value="no">No conforme (bloquear)</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label for="bloqueo-{{ tit.id }}">Motivo si bloquea</label>
+                <input id="bloqueo-{{ tit.id }}" type="text" name="motivo_bloqueo" maxlength="200">
+              </div>
+            </div>
+            <button type="submit">{{ icono('check') }}<span>Registrar entrega en Matriz</span></button>
+          </form>
+          {% elif tit.estado == 'disponible_matriz' %}
+          <p class="nota">{{ icono('reloj') }} Disponible para retiro. La entrega la registra ventanilla en Matriz.</p>
+          {% endif %}
+
+          {% if tit.entrega %}
+          <p class="resultado ok">
+            Entregado una única vez en {{ tit.entrega.punto_entrega }} ({{ tit.entrega.modalidad }}) a
+            <code>{{ tit.entrega.receptor_ref }}</code> por operador <code>{{ tit.entrega.operador_ref }}</code> el {{ tit.entrega.entregado_utc }}.
+          </p>
+          {% endif %}
+        </div>
+        {% endif %}
+      {% endfor %}
+      {% if not ns_r.algo %}
+      <p class="vacio">El retiro se habilita cuando el título queda en custodia en Matriz.</p>
+      {% endif %}
+    </section>
+  </div>
 </section>
 {% endfor %}
 
-<section class="card">
-  <h2>Lotes de registro SNIESE (separación preparar · autorizar · cargar)</h2>
-  <table>
-    <thead><tr><th>Código</th><th>Estado</th><th>Responsables</th><th>Huella SHA-256</th><th>Acciones</th></tr></thead>
+{% if lotes %}
+<details>
+  <summary>{{ icono('historial') }}Historial de lotes SNIESE <span class="nota">separación preparar · autorizar · cargar</span> <span class="pill neutro">{{ lotes | length }}</span></summary>
+  <div class="tabla"><table>
+    <thead><tr><th scope="col">Código</th><th scope="col">Estado</th><th scope="col">Expedientes</th><th scope="col">Responsables</th><th scope="col">Huella SHA-256</th></tr></thead>
     <tbody>
       {% for lote in lotes %}
       <tr>
         <td><code>{{ lote.codigo_lote }}</code></td>
-        <td>
-          <strong>{{ lote.estado }}</strong>
-          {% if lote.motivo_estado %}<div><small>{{ lote.motivo_estado }}</small></div>{% endif %}
-        </td>
+        <td>{{ pill(estado_lote, lote.estado) }}{% if lote.motivo_estado %}<div><small>{{ lote.motivo_estado }}</small></div>{% endif %}</td>
+        <td>{% for i in lote['items'] %}<code>{{ i.expediente_id }}</code> v{{ i.version }}{{ ', ' if not loop.last }}{% endfor %}</td>
         <td>
           <div>Prepara: <code>{{ lote.preparado_por }}</code></div>
           {% if lote.autorizado_por %}<div>Autoriza: <code>{{ lote.autorizado_por }}</code></div>{% endif %}
           {% if lote.cargado_por %}<div>Carga: <code>{{ lote.cargado_por }}</code> ({{ lote.intentos_carga }} int.)</div>{% endif %}
         </td>
-        <td>
-          <code>{{ lote.archivo_sha256[:16] }}…</code>
-          {% if lote.integridad_archivo_ok %}<span class="ok">OK</span>{% else %}<span class="warn">Alterado</span>{% endif %}
-        </td>
-        <td>
-          {% if lote.estado == 'preparado' %}
-          <form class="inline" method="post" action="{{ url_for('emision.autorizar_lote', lote_id=lote.id) }}">
-            <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
-            <input type="hidden" name="decision" value="aprobar">
-            <button type="submit">Autorizar lote (Dir. Registro)</button>
-          </form>
-          <form class="inline" method="post" action="{{ url_for('emision.autorizar_lote', lote_id=lote.id) }}">
-            <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
-            <input type="hidden" name="decision" value="devolver">
-            <input type="text" name="motivo" placeholder="Motivo devolución" required maxlength="200">
-            <button type="submit" class="sec">Devolver</button>
-          </form>
-          {% endif %}
-          {% if lote.estado in ('autorizado', 'rechazado') %}
-          <form class="inline" method="post" action="{{ url_for('emision.cargar_sniese', lote_id=lote.id) }}">
-            <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
-            <select name="escenario">
-              <option value="ok">SNIESE confirma y concilia</option>
-              <option value="rechazo">SNIESE rechaza carga</option>
-              <option value="ajeno">SNIESE devuelve título ajeno (alerta S13)</option>
-            </select>
-            <button type="submit">Cargar y conciliar</button>
-          </form>
-          {% endif %}
-        </td>
+        <td><code>{{ lote.archivo_sha256[:16] }}…</code> {% if lote.integridad_archivo_ok %}<span class="ok">OK</span>{% else %}<span class="warn">Alterado</span>{% endif %}</td>
       </tr>
-      {% else %}
-      <tr><td colspan="5">Aún no se han preparado lotes SNIESE.</td></tr>
       {% endfor %}
     </tbody>
-  </table>
-</section>
+  </table></div>
+</details>
+{% endif %}
+</div>
 {% endblock %}

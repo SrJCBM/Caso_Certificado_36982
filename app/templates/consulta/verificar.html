@@ -1,32 +1,54 @@
 {% extends "consulta/base.html" %}
+{% from "ui/iconos.html" import icono %}
 {% block titulo %}Verificar documento{% endblock %}
 {% block contenido %}
-<h1>Verificar un documento</h1>
-<p>Escanee el QR impreso en la constancia o el título, o escriba su código de verificación.</p>
-<form method="get" action="{{ url_for('consulta.verificar') }}">
-  <label for="codigo">Código de verificación</label>
-  <input id="codigo" name="codigo" value="{{ codigo }}" autocomplete="off" maxlength="64" required>
-  <button type="submit">Consultar</button>
-</form>
-{% if resultado is not none %}
-  {% if resultado.valido %}
-  <section class="resultado {{ 'ok' if resultado.estado in ('vigente', 'emitido') else 'advertencia' }}" aria-live="polite">
-    <h2>{{ consulta_tipos[resultado.tipo] }}: {{ resultado.etiqueta }}</h2>
-    <dl>
-      <dt>Emisor</dt><dd>{{ resultado.emisor }}</dd>
-      <dt>Estado</dt><dd>{{ resultado.etiqueta }}</dd>
-      <dt>Fecha de consulta</dt><dd>{{ consultado }}</dd>
-    </dl>
-    {% if resultado.estado == "reemplazado" %}
-    <p>Esta constancia fue reemplazada por el título universitario y ya no acredita el trámite.</p>
-    {% endif %}
-    <p class="nota">Este resultado no muestra datos personales. Para cotejar nombre y programa, pida al titular un QR temporal de cotejo.</p>
+<div class="encabezado">
+  <div>
+    <span class="kicker">Verificación pública</span>
+    <h1>Verificar un documento</h1>
+    <p>Escanee el QR impreso en la constancia o el título, o escriba su código de verificación.</p>
+  </div>
+</div>
+
+<div class="rejilla">
+  <section class="{{ 'tarjeta' if resultado is not none else 'accion' }} col-5">
+    <h2>{{ icono('verificar') }}Código de verificación</h2>
+    <form method="get" action="{{ url_for('consulta.verificar') }}">
+      <label for="codigo">Código impreso bajo el QR</label>
+      <input id="codigo" name="codigo" value="{{ codigo }}" autocomplete="off" maxlength="64" required>
+      <button type="submit">{{ icono('check') }}<span>Consultar</span></button>
+    </form>
   </section>
+
+  <div class="col-7">
+  {% if resultado is none %}
+    <section class="tarjeta tono-cielo">
+      <h2>{{ icono('escudo') }}Qué muestra el resultado</h2>
+      <ul class="lista-iconos">
+        <li>{{ icono('check') }}<span>Si el documento es auténtico y su estado: vigente, emitido, en trámite o reemplazado.</span></li>
+        <li>{{ icono('candado') }}<span>No muestra datos personales del titular.</span></li>
+        <li>{{ icono('compartir') }}<span>Para cotejar nombre y programa, pida al titular un QR temporal de cotejo.</span></li>
+      </ul>
+    </section>
+  {% elif resultado.valido %}
+    <section class="resultado {{ 'ok' if resultado.estado in ('vigente', 'emitido') else 'advertencia' }}" aria-live="polite">
+      <h2>{{ icono('escudo' if resultado.estado in ('vigente', 'emitido') else 'info') }}{{ consulta_tipos[resultado.tipo] }}: {{ resultado.etiqueta }}</h2>
+      <dl>
+        <dt>Emisor</dt><dd>{{ resultado.emisor }}</dd>
+        <dt>Estado</dt><dd>{{ resultado.etiqueta }}</dd>
+        <dt>Fecha de consulta</dt><dd>{{ consultado }}</dd>
+      </dl>
+      {% if resultado.estado == "reemplazado" %}
+      <p>Esta constancia fue reemplazada por el título universitario y ya no acredita el trámite.</p>
+      {% endif %}
+      <p class="nota">Este resultado no muestra datos personales. Para cotejar nombre y programa, pida al titular un QR temporal de cotejo.</p>
+    </section>
   {% else %}
-  <section class="resultado error" aria-live="polite">
-    <h2>No se pudo validar</h2>
-    <p>El código no corresponde a un documento verificable o la evidencia no está disponible en este momento. Fecha de consulta: {{ consultado }}.</p>
-  </section>
+    <section class="resultado error" aria-live="polite">
+      <h2>{{ icono('alerta') }}No se pudo validar</h2>
+      <p>El código no corresponde a un documento verificable o la evidencia no está disponible en este momento. Fecha de consulta: {{ consultado }}.</p>
+    </section>
   {% endif %}
-{% endif %}
+  </div>
+</div>
 {% endblock %}

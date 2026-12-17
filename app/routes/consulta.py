@@ -13,7 +13,8 @@ from markupsafe import Markup
 import segno
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from ..services import consulta, consulta_demo
+from ..services import consulta, consulta_demo, progreso
+from .ui import mostrar_progreso
 
 bp = Blueprint("consulta", __name__)
 
@@ -146,6 +147,7 @@ def cotejo():
 @bp.get("/consulta/mis-documentos")
 def mis_documentos():
     titular = _titular_o_401()
+    mostrar_progreso(progreso.expediente_del_titular(titular))
     documentos = [
         {
             "codigo": fila["codigo_publico"],
@@ -170,6 +172,7 @@ def mis_documentos():
 @bp.route("/consulta/documentos/<codigo>/compartir", methods=["GET", "POST"])
 def compartir(codigo):
     titular = _titular_o_401()
+    mostrar_progreso(progreso.expediente_del_titular(titular))
     if request.method == "GET":
         return render_template("consulta/compartir.html", codigo=codigo, error=None)
 

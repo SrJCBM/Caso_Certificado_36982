@@ -1,14 +1,27 @@
 {% extends "expedientes/base.html" %}
+{% from "ui/iconos.html" import icono %}
 {% block titulo %}Sesión de prueba del personal{% endblock %}
 {% block contenido %}
-<h1>Sesión de prueba del personal</h1>
-<p class="nota">Acceso provisional del modo demo. Se reemplaza por el inicio de sesión del módulo de acceso.</p>
-<form method="post">
-  <input type="hidden" name="csrf" value="{{ expedientes_csrf() }}">
-  <label for="actor">Persona ficticia</label>
-  <select id="actor" name="actor">
-    {% for ref, info in personal.items() %}<option value="{{ ref }}">{{ info.nombre }} · {{ ref }}</option>{% endfor %}
-  </select>
-  <button type="submit">Entrar</button>
-</form>
+<div class="acceso-split">
+  <section class="acceso-panel">
+    <span class="kicker">Solo modo demo</span>
+    <h1>Sesión de prueba del personal</h1>
+    <p>Acceso provisional del modo demo. Se reemplaza por el inicio de sesión del módulo de acceso.</p>
+    <ul>
+      <li>{{ icono('expedientes') }}<span>Carrera, Secretaría, Registro y UREG firman cada etapa con su clave.</span></li>
+      <li>{{ icono('escudo') }}<span>Usa solo datos ficticios.</span></li>
+    </ul>
+  </section>
+  <section class="acceso-form">
+    <h2>Entrar</h2>
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ expedientes_csrf() }}">
+      <label for="actor">Persona ficticia</label>
+      <select id="actor" name="actor">
+        {% for ref, info in personal.items() %}<option value="{{ ref }}">{{ info.nombre }} · {{ ref }}</option>{% endfor %}
+      </select>
+      <button type="submit">{{ icono('entrar') }}<span>Entrar</span></button>
+    </form>
+  </section>
+</div>
 {% endblock %}

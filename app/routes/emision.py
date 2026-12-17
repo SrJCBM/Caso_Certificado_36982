@@ -17,7 +17,8 @@ from flask import (
 )
 
 from ..db import get_db
-from ..services import emision, emision_demo
+from ..services import emision, emision_demo, progreso
+from .ui import mostrar_progreso
 
 bp = Blueprint("emision", __name__)
 
@@ -69,6 +70,8 @@ def contexto_emision():
         "emision_actor": emision.actor_actual(),
         "etapas_legalizacion": emision.ETAPAS_LEGALIZACION,
         "roles_acta": emision.ROLES_ACTA,
+        "rol_por_etapa": emision.ROL_POR_ETAPA_LEGALIZACION,
+        "permisos_emision": emision.PERMISOS_POR_ACCION,
     }
 
 
@@ -79,6 +82,22 @@ def _actor_o_401():
             return None
         abort(401)
     return actor
+
+
+def _version_aprobada(expediente_id):
+    """Versión aprobada vigente, solo para decidir qué acciones ofrece el panel.
+
+    El servicio vuelve a validar versión, firmas y rol en cada operación.
+    """
+    proveedor = current_app.extensions.get("emision.expediente_aprobado")
+    if proveedor is None:
+        return None
+    try:
+        aprobado = proveedor(expediente_id)
+    except Exception:  # Informativo: el panel debe mostrarse aunque falle la consulta.
+        current_app.logger.exception("No se pudo leer la versión aprobada de %s", expediente_id)
+        return None
+    return aprobado.version if aprobado is not None else None
 
 
 def _manejar_error(error, destino):
@@ -108,7 +127,11 @@ def panel():
         if emision.puede_ver_expediente(actor, f["id"])
     ]
     permitidos = {exp["id"] for exp in expedientes}
+    if len(expedientes) == 1:
+        mostrar_progreso(expedientes[0]["id"])
     resumenes = [emision.resumen_expediente(exp["id"]) for exp in expedientes]
+    for resumen in resumenes:
+        resumen["version_aprobada"] = _version_aprobada(resumen["expediente"]["id"])
 
     lotes_visibles = []
     for lote in emision.listar_lotes():
@@ -344,6 +367,7 @@ def retiro_titular():
     if actor.rol != "graduado":
         return redirect(url_for("emision.panel"))
     titulos = emision.titulos_del_titular(actor.actor_ref)
+    mostrar_progreso(progreso.expediente_del_titular(actor.actor_ref))
     return render_template(
         "emision/retiro_titular.html",
         titular=actor.actor_ref,

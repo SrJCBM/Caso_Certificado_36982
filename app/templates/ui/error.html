@@ -1,0 +1,18 @@
+{% extends "layout.html" %}
+{% from "ui/iconos.html" import icono %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<section class="pagina-error">
+  <span class="error-codigo">{{ codigo }}</span>
+  <span class="chip-icono {{ 'lavanda' if codigo in (403, 429) else 'cielo' }}">{{ icono('candado' if codigo == 403 else 'reloj' if codigo == 429 else 'info') }}</span>
+  <h1>{{ titulo }}</h1>
+  <p>{{ detalle }}</p>
+  <div class="acciones">
+    <a class="boton" href="{{ url_for('home.index') }}">{{ icono('inicio') }}<span>Ir al inicio</span></a>
+    {% if not ui_usuario and codigo != 429 %}
+    <a class="boton secundario" href="{{ url_for('acceso.entrar') }}">{{ icono('entrar') }}<span>Entrar</span></a>
+    {% endif %}
+    <a class="boton secundario" href="{{ url_for('consulta.verificar') }}">{{ icono('verificar') }}<span>Verificar un documento</span></a>
+  </div>
+</section>
+{% endblock %}

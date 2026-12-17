@@ -1,38 +1,61 @@
 {% extends "consulta/base.html" %}
+{% from "ui/iconos.html" import icono %}
 {% block titulo %}Mis documentos{% endblock %}
 {% block contenido %}
-<h1>Mis documentos</h1>
-<p><a href="{{ url_for('acceso.cuenta') }}">Mi cuenta</a> · Sesión: {{ titular }}</p>
-{% for item in documentos %}
-<section class="documento">
+{% set tono = {'vigente': 'ok', 'emitido': 'ok', 'en_tramite': 'lav', 'reemplazado': 'neutro', 'anulado': 'error'} %}
+<div class="encabezado">
   <div>
-    <h2>{{ consulta_tipos[item.tipo] }}</h2>
-    <p>Estado: <strong>{{ item.etiqueta }}</strong> · versión {{ item.doc.version }}</p>
-    <p>Identificador: {{ item.doc.identificador_visible }}</p>
-    <p>Código de verificación: <code>{{ item.codigo }}</code></p>
-    {% if item.compartible %}
-    <a class="boton" href="{{ url_for('consulta.compartir', codigo=item.codigo) }}">Compartir verificación</a>
-    {% else %}
-    <p class="nota">Solo se puede compartir un documento vigente o emitido.</p>
-    {% endif %}
+    <span class="kicker">Tu trámite</span>
+    <h1>Mis documentos</h1>
+    <p>Cada documento tiene un QR estable que solo muestra su estado. Para que alguien coteje tu nombre y programa, comparte un QR temporal.</p>
   </div>
-  <figure>
-    {{ item.qr }}
-    <figcaption>QR estable: muestra solo el estado.</figcaption>
-  </figure>
-</section>
-{% else %}
-<p>No hay documentos disponibles para esta cuenta.</p>
-{% endfor %}
+</div>
 
-<h2>Consultas temporales activas</h2>
-{% for permiso in permisos %}
-<form method="post" action="{{ url_for('consulta.revocar', permiso_id=permiso.id) }}" class="en-linea">
-  <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
-  <span>{{ consulta_tipos[permiso.tipo] }} · vence {{ permiso.expira_epoch | hora_local }}</span>
-  <button type="submit">Anular</button>
-</form>
-{% else %}
-<p>No hay consultas temporales activas.</p>
-{% endfor %}
+<div class="rejilla">
+  {% for item in documentos %}
+  <section class="tarjeta col-6 documento-qr">
+    <div class="documento-datos">
+      <div class="tarjeta-titulo">
+        <h2><span class="chip-icono {{ 'lavanda' if item.tipo == 'titulo' else '' }}">{{ icono('birrete' if item.tipo == 'titulo' else 'documentos') }}</span>{{ consulta_tipos[item.tipo] }}</h2>
+      </div>
+      <p><span class="pill {{ tono.get(item.doc.estado, 'neutro') }}">{{ item.etiqueta }}</span> <span class="nota">versión {{ item.doc.version }}</span></p>
+      <dl>
+        <dt>Identificador</dt><dd>{{ item.doc.identificador_visible }}</dd>
+        <dt>Código</dt><dd><code>{{ item.codigo }}</code></dd>
+      </dl>
+      {% if item.compartible %}
+      <a class="boton" href="{{ url_for('consulta.compartir', codigo=item.codigo) }}">{{ icono('compartir') }}<span>Compartir verificación</span></a>
+      {% else %}
+      <p class="nota">{{ icono('info') }} Solo se puede compartir un documento vigente o emitido.</p>
+      {% endif %}
+    </div>
+    <figure>
+      {{ item.qr }}
+      <figcaption>QR estable: muestra solo el estado.</figcaption>
+    </figure>
+  </section>
+  {% else %}
+  <div class="vacio col-12">{{ icono('documentos') }}<p>No hay documentos disponibles para esta cuenta.</p><p class="nota">Aparecen aquí cuando UREG emite tu constancia o se registra tu título.</p></div>
+  {% endfor %}
+
+  <section class="tarjeta col-12">
+    <div class="tarjeta-titulo"><h2><span class="chip-icono cielo">{{ icono('reloj') }}</span>Consultas temporales activas</h2>
+      <span class="nota">Vencen a los cinco minutos y sirven una sola vez</span></div>
+    {% if permisos %}
+    <ul class="lista-mini">
+      {% for permiso in permisos %}
+      <li>
+        <span>{{ consulta_tipos[permiso.tipo] }} · vence {{ permiso.expira_epoch | hora_local }}</span>
+        <form method="post" action="{{ url_for('consulta.revocar', permiso_id=permiso.id) }}" class="inline">
+          <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
+          <button type="submit" class="peligro">{{ icono('cerrar') }}<span>Anular</span></button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="nota">No hay consultas temporales activas.</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

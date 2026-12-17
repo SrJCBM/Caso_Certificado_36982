@@ -1,0 +1,80 @@
+{% from "ui/iconos.html" import icono %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>{% block titulo %}Inicio{% endblock %} · Titulación ESPE</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='ui/app.css') }}">
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <a class="marca" href="{{ url_for('home.index') }}">
+      <span class="marca-icono">{{ icono('birrete') }}</span>
+      <span class="marca-texto"><strong>Titulación ESPE</strong><small>Trámite en línea</small></span>
+    </a>
+    <nav class="nav" aria-label="Menú principal">
+      {% for item in ui_menu %}
+      <a href="{{ url_for(item.endpoint) }}"{% if item.activo %} aria-current="page"{% endif %}>{{ icono(item.icono) }}<span>{{ item.texto }}</span></a>
+      {% endfor %}
+    </nav>
+  </aside>
+
+  <div class="principal">
+    <header class="barra">
+      <div class="migas">
+        {% set titulo_pagina = self.titulo() %}
+        {% if ui_seccion and ui_seccion != titulo_pagina %}<span class="migas-seccion">{{ ui_seccion }}</span><span class="migas-sep" aria-hidden="true">/</span>{% endif %}
+        <strong>{{ titulo_pagina }}</strong>
+      </div>
+      <div class="barra-derecha">
+        {% if ui_usuario %}
+        <div class="usuario">
+          <span class="avatar" aria-hidden="true">{{ ui_usuario.iniciales }}</span>
+          <span class="usuario-texto"><strong>{{ ui_usuario.nombre }}</strong><small>{{ ui_usuario.rol_nombre }}</small></span>
+        </div>
+        {% if ui_usuario.sesion %}
+        <form method="post" action="{{ url_for('acceso.salir') }}" class="salir">
+          <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
+          <button type="submit" class="boton-salir" title="Cerrar sesión">{{ icono('salir') }}<span>Salir</span></button>
+        </form>
+        {% elif expedientes_demo and request.blueprint == 'expedientes' %}
+        <form method="post" action="{{ url_for('expedientes.demo_salir') }}" class="salir">
+          <input type="hidden" name="csrf" value="{{ expedientes_csrf() }}">
+          <button type="submit" class="boton-salir">{{ icono('salir') }}<span>Salir</span></button>
+        </form>
+        {% elif emision_demo and request.blueprint == 'emision' %}
+        <form method="post" action="{{ url_for('emision.demo_salir') }}" class="salir">
+          <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
+          <button type="submit" class="boton-salir">{{ icono('salir') }}<span>Cambiar actor</span></button>
+        </form>
+        {% endif %}
+        {% elif g.acceso_sesion %}
+        {# Sesión a medio abrir (falta el segundo factor): se puede cancelar desde aquí. #}
+        <form method="post" action="{{ url_for('acceso.salir') }}" class="salir">
+          <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
+          <button type="submit" class="boton-salir" title="Cancelar y cerrar sesión">{{ icono('salir') }}<span>Salir</span></button>
+        </form>
+        {% elif request.endpoint != 'acceso.entrar' %}
+        <a class="boton secundario" href="{{ url_for('acceso.entrar') }}">{{ icono('entrar') }}<span>Entrar</span></a>
+        {% endif %}
+      </div>
+    </header>
+
+    {% if ui_progreso %}{% include "ui/progreso.html" %}{% endif %}
+
+    <main class="contenido">
+      {% with mensajes = get_flashed_messages(with_categories=true) %}
+        {% for categoria, mensaje in mensajes %}
+        <p class="aviso-flash {{ 'error' if categoria == 'error' else '' }}" role="{{ 'alert' if categoria == 'error' else 'status' }}">{{ icono('alerta' if categoria == 'error' else 'info') }}<span>{{ mensaje }}</span></p>
+        {% endfor %}
+      {% endwith %}
+      {% block contenido %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>
