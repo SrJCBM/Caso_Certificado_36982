@@ -1,18 +1,29 @@
 {% extends "emision/base.html" %}
+{% from "ui/iconos.html" import icono %}
 {% block titulo %}Selector de actor demo{% endblock %}
 {% block contenido %}
-<section class="card">
-  <h1>Selector provisional de rol (solo modo demo)</h1>
-  <p>Esta pantalla solo existe con <code>CASE36982_EMISION_DEMO=1</code> mientras se integra el módulo de acceso (David).</p>
-  <form method="post" action="{{ url_for('emision.demo_entrar') }}">
-    <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
-    <label for="actor_ref">Cuenta ficticia:</label>
-    <select id="actor_ref" name="actor_ref">
-      {% for ref, actor in actores.items() %}
-      <option value="{{ ref }}">{{ ref }} · {{ actor.rol }}</option>
-      {% endfor %}
-    </select>
-    <button type="submit">Entrar en modo demo</button>
-  </form>
-</section>
+<div class="acceso-split">
+  <section class="acceso-panel">
+    <span class="kicker">Solo modo demo</span>
+    <h1>Selector provisional de rol</h1>
+    <p>Esta pantalla solo existe con <code>CASE36982_EMISION_DEMO=1</code> mientras se integra el módulo de acceso (David).</p>
+    <ul>
+      <li>{{ icono('cuenta') }}<span>Elige una cuenta ficticia para ver el panel con sus permisos.</span></li>
+      <li>{{ icono('escudo') }}<span>El servidor valida rol y separación de funciones igual que con sesión real.</span></li>
+    </ul>
+  </section>
+  <section class="acceso-form">
+    <h2>Entrar en modo demo</h2>
+    <form method="post" action="{{ url_for('emision.demo_entrar') }}">
+      <input type="hidden" name="csrf" value="{{ emision_csrf() }}">
+      <label for="actor_ref">Cuenta ficticia</label>
+      <select id="actor_ref" name="actor_ref">
+        {% for ref, actor in actores.items() %}
+        <option value="{{ ref }}">{{ ref }} · {{ ui_roles.get(actor.rol, actor.rol) }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">{{ icono('entrar') }}<span>Entrar en modo demo</span></button>
+    </form>
+  </section>
+</div>
 {% endblock %}
