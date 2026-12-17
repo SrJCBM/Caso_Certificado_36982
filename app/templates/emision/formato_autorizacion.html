@@ -1,15 +1,30 @@
 {% extends "emision/base.html" %}
+{% from "ui/iconos.html" import icono %}
 {% block titulo %}Formato de autorización de retiro{% endblock %}
 {% block contenido %}
-<section class="card">
-  <h1>Formato de autorización para retiro presencial de título por tercera persona</h1>
-  <p><em>Modelo de referencia para la demostración del Caso 36982. Presentar firmado en ventanilla de la Unidad de Registro (Matriz) junto con las cédulas requeridas; no cargar copias en el portal.</em></p>
-  <hr>
+<div class="encabezado no-imprimir">
+  <div>
+    <a class="enlace-flecha" href="{{ url_for('emision.retiro_titular') }}">{{ icono('volver') }}Volver a retiro</a>
+    <h1>Formato de autorización</h1>
+    <p>Imprímelo con <kbd>Ctrl</kbd> + <kbd>P</kbd>, complétalo a mano y entrégalo firmado en ventanilla. No subas copias al portal.</p>
+  </div>
+</div>
+
+<article class="hoja">
+  <header class="hoja-cabecera">
+    <span class="marca-icono">{{ icono('birrete') }}</span>
+    <div>
+      <strong>Universidad de las Fuerzas Armadas ESPE · Unidad de Registro (Matriz)</strong>
+      <small>Modelo de referencia para la demostración del Caso 36982</small>
+    </div>
+  </header>
+  <h2>Formato de autorización para retiro presencial de título por tercera persona</h2>
   <p><strong>Lugar y fecha:</strong> Sangolquí, ____ de ______________ de 202__</p>
   <p><strong>Yo,</strong> __________________________________________________, con documento de identidad N.º __________________, graduado/a de la carrera ______________________________________, autorizo expresamente a:</p>
   <p><strong>Persona autorizada:</strong> __________________________________________________, con documento de identidad N.º __________________, para que retire en mi nombre el título profesional correspondiente en la Unidad de Registro (Matriz).</p>
   <p>La persona autorizada presentará su cédula original y las copias requeridas por el procedimiento vigente en ventanilla para su cotejo presencial.</p>
-  <p><strong>Firma del titular:</strong> ______________________________</p>
-  <p><a href="{{ url_for('emision.retiro_titular') }}">Volver a retiro</a></p>
-</section>
+  <div class="hoja-firma">
+    <span>Firma del titular</span>
+  </div>
+</article>
 {% endblock %}
