@@ -1,132 +1,149 @@
 {% extends "expedientes/base.html" %}
+{% from "ui/iconos.html" import icono %}
 {% block titulo %}{{ expediente.id }}{% endblock %}
 {% block contenido %}
 {% set roles = g.actor.roles %}
-<h1>{{ expediente.id }}</h1>
-<dl>
-  <dt>Titular</dt><dd>{{ expediente.alumno_ref }}{% if vigente and vigente.contenido %} · {{ vigente.contenido.nombre_titular }}{% endif %}</dd>
-  {% if vigente and vigente.contenido %}<dt>Programa</dt><dd>{{ vigente.contenido.programa }}</dd>{% endif %}
-  <dt>Estado</dt><dd><span class="estado estado-{{ estado }}">{{ estados_expediente[estado] }}</span></dd>
-  {% if vigente %}<dt>Versión vigente</dt><dd>{{ vigente.fila.version }} · huella <code>{{ vigente.fila.huella_sha256[:16] }}…</code></dd>{% endif %}
-</dl>
-
-{# --- Acción que corresponde a la persona según su rol y el estado --- #}
-{% if 'carrera' in roles and estado != 'constancia_reemplazada' %}
-<section class="accion">
-  {% if not vigente %}
-  <h2>Registrar el informe de Carrera</h2>
-  <a class="boton" href="{{ url_for('expedientes.informe', expediente_id=expediente.id) }}">Registrar informe</a>
-  {% else %}
-  <h2>Corrección</h2>
-  <p class="nota">{% if estado == 'observada' %}Registro observó la versión {{ vigente.fila.version }}. Corrige los datos y vuelve a firmar.{% else %}Si encuentras un error, la corrección crea la versión {{ vigente.fila.version + 1 }} y exige firmar y revisar de nuevo.{% endif %}</p>
-  <a class="boton" href="{{ url_for('expedientes.informe', expediente_id=expediente.id) }}">Corregir y crear versión {{ vigente.fila.version + 1 }}</a>
-  {% endif %}
-</section>
-{% endif %}
-
-{% if 'secretaria' in roles and estado == 'pendiente_conformacion' %}
-<section class="accion">
-  <h2>Conformar la versión {{ vigente.fila.version }}</h2>
-  <form method="post" action="{{ url_for('expedientes.conformar', expediente_id=expediente.id, version=vigente.fila.version) }}">
-    <input type="hidden" name="csrf" value="{{ expedientes_csrf() }}">
-    <fieldset>
-      <legend>Cumplimiento administrativo</legend>
-      {% for clave, texto in requisitos_administrativos.items() %}
-      <label class="opcion"><input type="checkbox" name="{{ clave }}" value="si"> {{ texto }}</label>
-      {% endfor %}
-    </fieldset>
-    <button type="submit">Conformar y firmar</button>
-  </form>
-</section>
-{% endif %}
-
-{% if 'registro' in roles and estado == 'en_revision' %}
-<section class="accion">
-  <h2>Revisión de Registro · versión {{ vigente.fila.version }}</h2>
-  {% if vigente.cambios %}
-  <p><strong>Datos que cambiaron respecto de la versión {{ vigente.fila.version - 1 }}:</strong></p>
-  <ul>{% for cambio in vigente.cambios %}<li>{{ cambio }}</li>{% endfor %}</ul>
-  {% endif %}
-  {% if not vigente.verificada %}
-  <p class="resultado error" role="alert">La evidencia de esta versión no verifica. No se puede aprobar.</p>
-  {% endif %}
-  <form method="post" action="{{ url_for('expedientes.revision', expediente_id=expediente.id, version=vigente.fila.version) }}">
-    <input type="hidden" name="csrf" value="{{ expedientes_csrf() }}">
-    <fieldset>
-      <legend>Decisión</legend>
-      <label class="opcion"><input type="radio" name="decision" value="aprobada" required> Aprobar: acredita el cumplimiento académico y administrativo</label>
-      <label class="opcion"><input type="radio" name="decision" value="observada"> Observar: la constancia queda pendiente</label>
-    </fieldset>
-    <label for="motivo">Motivo (obligatorio al observar)</label>
-    <textarea id="motivo" name="motivo" maxlength="500" rows="3"></textarea>
-    <button type="submit">Firmar decisión</button>
-  </form>
-</section>
-{% endif %}
-
-{% if 'ureg' in roles and estado == 'aprobada' %}
-<section class="accion">
-  <h2>Emitir la constancia temporal</h2>
-  <p>Registro aprobó la versión {{ vigente.fila.version }}. La constancia queda ligada a esa versión y se firma con tu clave UREG.</p>
-  <form method="post" action="{{ url_for('expedientes.constancia', expediente_id=expediente.id) }}">
-    <input type="hidden" name="csrf" value="{{ expedientes_csrf() }}">
-    <button type="submit">Emitir y firmar constancia</button>
-  </form>
-</section>
-{% endif %}
-
-<h2>Constancias</h2>
-{% for item in constancias %}
-<section class="documento">
+<div class="encabezado">
   <div>
-    <h3>{{ item.fila.id }}</h3>
-    <p>Estado: <strong>{{ {'vigente': 'Vigente', 'reemplazada': 'Reemplazada por el título', 'anulada': 'Anulada por corrección del expediente'}[item.fila.estado] }}</strong> · versión {{ item.fila.version }} del expediente</p>
-    <p>Emitida {{ item.fila.emitida_utc | fecha_local }} por {{ item.fila.actor_ref }} · clave <code>{{ item.fila.clave_id }}</code></p>
-    <p>Firma UREG: {% if item.firma_valida %}<span class="ok">verificada</span>{% else %}<span class="falla">no verifica</span>{% endif %}</p>
-    {% if item.fila.codigo_publico %}<p>QR estable: <a href="{{ url_for('consulta.verificar', codigo=item.fila.codigo_publico) }}">verificar estado</a></p>{% endif %}
+    <a class="enlace-flecha" href="{{ url_for('expedientes.bandeja') }}">{{ icono('volver') }}Volver a la bandeja</a>
+    <h1>{{ expediente.id }} <span class="estado estado-{{ estado }}">{{ estados_expediente[estado] }}</span></h1>
   </div>
-</section>
-{% else %}
-<p class="nota">Sin constancia emitida. Se habilita después de una revisión favorable de Registro sobre la versión vigente.</p>
-{% endfor %}
+</div>
 
-<h2>Historial de versiones</h2>
-{% for version in versiones %}
-<section class="version {{ 'sustituida' if version.estado == 'sustituida' }}">
-  <h3>Versión {{ version.fila.version }} · <span class="estado estado-{{ version.estado }}">{{ estados_expediente[version.estado] }}</span></h3>
-  <p class="nota">Registrada {{ version.fila.creado_utc | fecha_local }} por {{ version.fila.creado_por }} · huella <code>{{ version.fila.huella_sha256 }}</code></p>
-  {% if version.contenido and version.contenido.correccion %}
-  <p><strong>Corrección de la versión {{ version.contenido.correccion.version_anterior }}:</strong> {{ version.contenido.correccion.motivo }}</p>
-  {% endif %}
-  {% if version.cambios %}
-  <ul>{% for cambio in version.cambios %}<li>{{ cambio }}</li>{% endfor %}</ul>
-  {% endif %}
-  {% for problema in version.problemas %}<p class="resultado error">{{ problema }}</p>{% endfor %}
-  <table>
-    <caption>Respaldos</caption>
-    <thead><tr><th scope="col">Archivo</th><th scope="col">Tamaño</th><th scope="col">SHA-256</th><th scope="col">Integridad</th></tr></thead>
-    <tbody>
-    {% for respaldo in version.respaldos %}
-      <tr><td>{{ respaldo.nombre }}</td><td>{{ (respaldo.bytes / 1024) | round(1) }} KB</td><td><code>{{ respaldo.sha256[:16] }}…</code></td>
-      <td>{% if respaldo.integro %}<span class="ok">íntegro</span>{% else %}<span class="falla">alterado o ausente</span>{% endif %}</td></tr>
+<div class="rejilla">
+  <div class="col-5 pila">
+    <section class="tarjeta">
+      <div class="tarjeta-titulo"><h2><span class="chip-icono">{{ icono('documentos') }}</span>Datos del expediente</h2>
+        {% if vigente %}<span class="pill lav">Versión {{ vigente.fila.version }}</span>{% endif %}</div>
+      <dl>
+        <dt>Titular</dt><dd>{{ expediente.alumno_ref }}{% if vigente and vigente.contenido %} · {{ vigente.contenido.nombre_titular }}{% endif %}</dd>
+        {% if vigente and vigente.contenido %}<dt>Programa</dt><dd>{{ vigente.contenido.programa }}</dd>{% endif %}
+        {% if vigente %}<dt>Huella vigente</dt><dd><code>{{ vigente.fila.huella_sha256[:16] }}…</code></dd>{% endif %}
+      </dl>
+    </section>
+
+    {# --- Acción que corresponde a la persona según su rol y el estado --- #}
+    {% if 'carrera' in roles and estado != 'constancia_reemplazada' %}
+    <section class="accion">
+      {% if not vigente %}
+      <h2>{{ icono('firma') }}Registrar el informe de Carrera</h2>
+      <a class="boton" href="{{ url_for('expedientes.informe', expediente_id=expediente.id) }}">Registrar informe</a>
+      {% else %}
+      <h2>{{ icono('firma') }}Corrección</h2>
+      <p class="nota">{% if estado == 'observada' %}Registro observó la versión {{ vigente.fila.version }}. Corrige los datos y vuelve a firmar.{% else %}Si encuentras un error, la corrección crea la versión {{ vigente.fila.version + 1 }} y exige firmar y revisar de nuevo.{% endif %}</p>
+      <a class="boton {{ '' if estado == 'observada' else 'secundario' }}" href="{{ url_for('expedientes.informe', expediente_id=expediente.id) }}">Corregir y crear versión {{ vigente.fila.version + 1 }}</a>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if 'secretaria' in roles and estado == 'pendiente_conformacion' %}
+    <section class="accion">
+      <h2>{{ icono('firma') }}Conformar la versión {{ vigente.fila.version }}</h2>
+      <form method="post" action="{{ url_for('expedientes.conformar', expediente_id=expediente.id, version=vigente.fila.version) }}">
+        <input type="hidden" name="csrf" value="{{ expedientes_csrf() }}">
+        <fieldset>
+          <legend>Cumplimiento administrativo</legend>
+          {% for clave, texto in requisitos_administrativos.items() %}
+          <label class="opcion"><input type="checkbox" name="{{ clave }}" value="si"> {{ texto }}</label>
+          {% endfor %}
+        </fieldset>
+        <button type="submit">Conformar y firmar</button>
+      </form>
+    </section>
+    {% endif %}
+
+    {% if 'registro' in roles and estado == 'en_revision' %}
+    <section class="accion">
+      <h2>{{ icono('escudo') }}Revisión de Registro · versión {{ vigente.fila.version }}</h2>
+      {% if vigente.cambios %}
+      <p><strong>Datos que cambiaron respecto de la versión {{ vigente.fila.version - 1 }}:</strong></p>
+      <ul>{% for cambio in vigente.cambios %}<li>{{ cambio }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if not vigente.verificada %}
+      <p class="resultado error" role="alert">La evidencia de esta versión no verifica. No se puede aprobar.</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('expedientes.revision', expediente_id=expediente.id, version=vigente.fila.version) }}">
+        <input type="hidden" name="csrf" value="{{ expedientes_csrf() }}">
+        <fieldset>
+          <legend>Decisión</legend>
+          <label class="opcion"><input type="radio" name="decision" value="aprobada" required> Aprobar: acredita el cumplimiento académico y administrativo</label>
+          <label class="opcion"><input type="radio" name="decision" value="observada"> Observar: la constancia queda pendiente</label>
+        </fieldset>
+        <label for="motivo">Motivo (obligatorio al observar)</label>
+        <textarea id="motivo" name="motivo" maxlength="500" rows="2"></textarea>
+        <button type="submit">Firmar decisión</button>
+      </form>
+    </section>
+    {% endif %}
+
+    {% if 'ureg' in roles and estado == 'aprobada' %}
+    <section class="accion">
+      <h2>{{ icono('emision') }}Emitir la constancia temporal</h2>
+      <p>Registro aprobó la versión {{ vigente.fila.version }}. La constancia queda ligada a esa versión y se firma con tu clave UREG.</p>
+      <form method="post" action="{{ url_for('expedientes.constancia', expediente_id=expediente.id) }}">
+        <input type="hidden" name="csrf" value="{{ expedientes_csrf() }}">
+        <button type="submit">Emitir y firmar constancia</button>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="tarjeta">
+      <div class="tarjeta-titulo"><h2><span class="chip-icono lavanda">{{ icono('emision') }}</span>Constancias</h2></div>
+      {% for item in constancias %}
+      <div class="{{ 'tono-menta' if item.fila.estado == 'vigente' else '' }} tarjeta">
+        <h3>{{ item.fila.id }}</h3>
+        <p>Estado: <strong>{{ {'vigente': 'Vigente', 'reemplazada': 'Reemplazada por el título', 'anulada': 'Anulada por corrección del expediente'}[item.fila.estado] }}</strong> · versión {{ item.fila.version }} del expediente</p>
+        <p class="nota">Emitida {{ item.fila.emitida_utc | fecha_local }} por {{ item.fila.actor_ref }} · clave <code>{{ item.fila.clave_id }}</code></p>
+        <p>Firma UREG: {% if item.firma_valida %}<span class="ok">verificada</span>{% else %}<span class="falla">no verifica</span>{% endif %}
+        {% if item.fila.codigo_publico %} · <a href="{{ url_for('consulta.verificar', codigo=item.fila.codigo_publico) }}">QR estable: verificar estado</a>{% endif %}</p>
+      </div>
+      {% else %}
+      <p class="vacio">Sin constancia emitida. Se habilita después de una revisión favorable de Registro sobre la versión vigente.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <section class="col-7 tarjeta">
+    <div class="tarjeta-titulo"><h2><span class="chip-icono cielo">{{ icono('historial') }}</span>Historial de versiones</h2>
+      <span class="nota">{{ versiones | length }} versión{{ 'es' if versiones | length != 1 }}</span></div>
+    {% for version in versiones %}
+    <details class="version {{ 'sustituida' if version.estado == 'sustituida' }}" {{ 'open' if loop.first }}>
+      <summary>Versión {{ version.fila.version }} <span class="estado estado-{{ version.estado }}">{{ estados_expediente[version.estado] }}</span></summary>
+      <p class="nota">Registrada {{ version.fila.creado_utc | fecha_local }} por {{ version.fila.creado_por }} · huella <code>{{ version.fila.huella_sha256 }}</code></p>
+      {% if version.contenido and version.contenido.correccion %}
+      <p><strong>Corrección de la versión {{ version.contenido.correccion.version_anterior }}:</strong> {{ version.contenido.correccion.motivo }}</p>
+      {% endif %}
+      {% if version.cambios %}
+      <ul>{% for cambio in version.cambios %}<li>{{ cambio }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% for problema in version.problemas %}<p class="resultado error">{{ problema }}</p>{% endfor %}
+      <table>
+        <caption>Respaldos</caption>
+        <thead><tr><th scope="col">Archivo</th><th scope="col">Tamaño</th><th scope="col">SHA-256</th><th scope="col">Integridad</th></tr></thead>
+        <tbody>
+        {% for respaldo in version.respaldos %}
+          <tr><td>{{ icono('clip') }} {{ respaldo.nombre }}</td><td>{{ (respaldo.bytes / 1024) | round(1) }} KB</td><td><code>{{ respaldo.sha256[:16] }}…</code></td>
+          <td>{% if respaldo.integro %}<span class="pill ok">íntegro</span>{% else %}<span class="pill error">alterado o ausente</span>{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <table>
+        <caption>Firmas</caption>
+        <thead><tr><th scope="col">Rol</th><th scope="col">Firmante y clave</th><th scope="col">Decisión</th><th scope="col">Fecha</th><th scope="col">Verificación</th></tr></thead>
+        <tbody>
+        {% for rol, firma in version.firmas.items() %}
+          <tr><td>{{ roles_personal[rol] }}</td>
+          <td>{{ firma.fila.actor_ref }}<br><code class="sin-corte">{{ firma.fila.clave_id }}</code></td>
+          <td>{{ firma.fila.decision }}{% if firma.fila.motivo and rol == 'registro' %}: {{ firma.fila.motivo }}{% endif %}</td>
+          <td>{{ firma.fila.fecha_utc | fecha_local }}</td>
+          <td>{% if firma.valida %}<span class="pill ok">verificada</span>{% else %}<span class="pill error">no verifica</span>{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </details>
+    {% else %}
+    <p class="vacio">Este expediente aún no tiene informe de Carrera.</p>
     {% endfor %}
-    </tbody>
-  </table>
-  <table>
-    <caption>Firmas</caption>
-    <thead><tr><th scope="col">Rol</th><th scope="col">Firmante</th><th scope="col">Decisión</th><th scope="col">Fecha</th><th scope="col">Clave</th><th scope="col">Verificación</th></tr></thead>
-    <tbody>
-    {% for rol, firma in version.firmas.items() %}
-      <tr><td>{{ roles_personal[rol] }}</td><td>{{ firma.fila.actor_ref }}</td>
-      <td>{{ firma.fila.decision }}{% if firma.fila.motivo and rol == 'registro' %}: {{ firma.fila.motivo }}{% endif %}</td>
-      <td>{{ firma.fila.fecha_utc | fecha_local }}</td><td><code>{{ firma.fila.clave_id }}</code></td>
-      <td>{% if firma.valida %}<span class="ok">verificada</span>{% else %}<span class="falla">no verifica</span>{% endif %}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</section>
-{% else %}
-<p>Este expediente aún no tiene informe de Carrera.</p>
-{% endfor %}
-<p><a href="{{ url_for('expedientes.bandeja') }}">Volver a la bandeja</a></p>
+  </section>
+</div>
 {% endblock %}

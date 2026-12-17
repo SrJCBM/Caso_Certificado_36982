@@ -13,6 +13,7 @@ from flask import (
 
 from ..services import expedientes, expedientes_demo
 from ..services.expedientes import OperacionDenegada, Respaldo
+from .ui import mostrar_progreso
 
 bp = Blueprint("expedientes", __name__, url_prefix="/expedientes")
 
@@ -129,6 +130,7 @@ def bandeja():
 @requiere_personal
 def detalle(expediente_id):
     _expediente_visible(expediente_id)
+    mostrar_progreso(expediente_id)
     versiones = expedientes.historial(expediente_id)
     estado = versiones[0].estado if versiones else "sin_informe"
     return render_template(
@@ -149,6 +151,7 @@ def detalle(expediente_id):
 @requiere_personal
 def informe(expediente_id):
     _expediente_visible(expediente_id)
+    mostrar_progreso(expediente_id)
     if "carrera" not in g.actor.roles:
         abort(403)
     versiones = expedientes.historial(expediente_id)

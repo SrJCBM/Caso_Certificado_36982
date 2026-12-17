@@ -1,9 +1,20 @@
 {% extends "expedientes/base.html" %}
+{% from "ui/iconos.html" import icono %}
 {% block titulo %}Bandeja de expedientes{% endblock %}
 {% block contenido %}
-<h1>Bandeja de expedientes</h1>
+<div class="encabezado">
+  <div>
+    <span class="kicker">Expedientes</span>
+    <h1>Bandeja de expedientes</h1>
+    <p>Los expedientes que esperan una acción tuya aparecen resaltados.</p>
+  </div>
+  {% if filas %}
+  {% set mios = filas | selectattr('pendiente_para_mi') | list | length %}
+  <span class="pill {{ 'lav' if mios else 'neutro' }}">{{ mios }} pendiente{{ 's' if mios != 1 }} para ti</span>
+  {% endif %}
+</div>
 {% if filas %}
-<table>
+<div class="tabla"><table>
   <thead><tr><th scope="col">Expediente</th><th scope="col">Titular</th><th scope="col">Estado</th><th scope="col">Responsable de la siguiente acción</th></tr></thead>
   <tbody>
   {% for fila in filas %}
@@ -15,8 +26,8 @@
     </tr>
   {% endfor %}
   </tbody>
-</table>
+</table></div>
 {% else %}
-<p>No hay expedientes asignados a tu cuenta.</p>
+<div class="vacio">{{ icono('expedientes') }}<p>No hay expedientes asignados a tu cuenta.</p></div>
 {% endif %}
 {% endblock %}
