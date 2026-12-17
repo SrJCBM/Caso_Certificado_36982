@@ -1,40 +1,70 @@
 {% extends "consulta/base.html" %}
+{% from "ui/iconos.html" import icono %}
 {% block titulo %}Cotejar datos{% endblock %}
 {% block contenido %}
-<h1>Cotejar datos de un documento</h1>
+<div class="encabezado">
+  <div>
+    <span class="kicker">Verificación pública</span>
+    <h1>Cotejar datos de un documento</h1>
+    <p>Compruebe que los datos que le entregó el titular coinciden con su documento firmado.</p>
+  </div>
+</div>
+
+<div class="rejilla">
 {% if resultado is none %}
-<p>Ingrese los datos que recibió del titular. La consulta se puede usar <strong>una sola vez</strong> y vence a los cinco minutos de generarse. Abrir esta página no la consume.</p>
-<form method="post" action="{{ url_for('consulta.cotejo') }}" id="form-cotejo">
-  <input type="hidden" name="referencia" id="referencia">
-  <p id="sin-referencia" class="resultado error" hidden>El enlace no contiene una referencia de consulta. Escanee de nuevo el QR temporal.</p>
-  <label for="nombre">Nombre completo del titular</label>
-  <input id="nombre" name="nombre" autocomplete="off" maxlength="200" required>
-  <label for="programa">Programa o carrera</label>
-  <input id="programa" name="programa" autocomplete="off" maxlength="200" required>
-  <label for="identificador">Identificador impreso en el documento</label>
-  <input id="identificador" name="identificador" autocomplete="off" maxlength="64" required>
-  <button type="submit">Cotejar</button>
-</form>
+  <section class="accion col-7">
+    <h2>{{ icono('verificar') }}Datos que recibió del titular</h2>
+    <form method="post" action="{{ url_for('consulta.cotejo') }}" id="form-cotejo">
+      <input type="hidden" name="referencia" id="referencia">
+      <p id="sin-referencia" class="resultado error" hidden>El enlace no contiene una referencia de consulta. Escanee de nuevo el QR temporal.</p>
+      <label for="nombre">Nombre completo del titular</label>
+      <input id="nombre" name="nombre" autocomplete="off" maxlength="200" required>
+      <div class="rejilla campos">
+        <div class="col-6">
+          <label for="programa">Programa o carrera</label>
+          <input id="programa" name="programa" autocomplete="off" maxlength="200" required>
+        </div>
+        <div class="col-6">
+          <label for="identificador">Identificador impreso en el documento</label>
+          <input id="identificador" name="identificador" autocomplete="off" maxlength="64" required>
+        </div>
+      </div>
+      <button type="submit">{{ icono('check') }}<span>Cotejar</span></button>
+    </form>
+  </section>
+  <section class="tarjeta tono-lavanda col-5">
+    <h2>{{ icono('reloj') }}Una sola consulta</h2>
+    <p>La consulta se puede usar <strong>una sola vez</strong> y vence a los cinco minutos de generarse. Abrir esta página no la consume.</p>
+    <p class="nota">El resultado solo indica si los datos coinciden. No muestra datos personales adicionales.</p>
+  </section>
 {% elif not resultado.disponible %}
-<section class="resultado error" aria-live="polite">
-  <h2>Consulta no disponible</h2>
-  <p>La consulta venció, fue anulada por el titular o ya se utilizó. Solicite un QR nuevo. Fecha de consulta: {{ consultado }}.</p>
-</section>
+  <section class="resultado error col-7" aria-live="polite">
+    <h2>{{ icono('alerta') }}Consulta no disponible</h2>
+    <p>La consulta venció, fue anulada por el titular o ya se utilizó. Solicite un QR nuevo. Fecha de consulta: {{ consultado }}.</p>
+  </section>
 {% elif resultado.coincide %}
-<section class="resultado ok" aria-live="polite">
-  <h2>Los datos coinciden</h2>
-  <dl>
-    <dt>Documento</dt><dd>{{ consulta_tipos[resultado.tipo] }}</dd>
-    <dt>Emisor</dt><dd>{{ resultado.emisor }}</dd>
-    <dt>Fecha de comprobación</dt><dd>{{ consultado }}</dd>
-  </dl>
-  <p class="nota">Coincidencia simulada sobre la versión firmada vigente. El cotejo cubre solo los datos ingresados y no autentica una captura completa del documento.</p>
-</section>
+  <section class="resultado ok col-7" aria-live="polite">
+    <h2>{{ icono('escudo') }}Los datos coinciden</h2>
+    <dl>
+      <dt>Documento</dt><dd>{{ consulta_tipos[resultado.tipo] }}</dd>
+      <dt>Emisor</dt><dd>{{ resultado.emisor }}</dd>
+      <dt>Fecha de comprobación</dt><dd>{{ consultado }}</dd>
+    </dl>
+    <p class="nota">Coincidencia simulada sobre la versión firmada vigente. El cotejo cubre solo los datos ingresados y no autentica una captura completa del documento.</p>
+  </section>
 {% else %}
-<section class="resultado error" aria-live="polite">
-  <h2>No se pudo validar</h2>
-  <p>Los datos no coinciden con la versión vigente del documento o la evidencia no está disponible. La consulta quedó utilizada. Fecha de consulta: {{ consultado }}.</p>
-</section>
+  <section class="resultado error col-7" aria-live="polite">
+    <h2>{{ icono('alerta') }}No se pudo validar</h2>
+    <p>Los datos no coinciden con la versión vigente del documento o la evidencia no está disponible. La consulta quedó utilizada. Fecha de consulta: {{ consultado }}.</p>
+  </section>
 {% endif %}
+{% if resultado is not none %}
+  <section class="tarjeta col-5">
+    <h2>{{ icono('info') }}¿Y ahora?</h2>
+    <p>Cada QR temporal sirve una sola vez. Para otra comprobación, pida al titular un QR nuevo.</p>
+    <a class="enlace-flecha" href="{{ url_for('consulta.verificar') }}">Verificar el estado de un documento {{ icono('flecha') }}</a>
+  </section>
+{% endif %}
+</div>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='consulta/cotejo.js') }}"></script>{% endblock %}
