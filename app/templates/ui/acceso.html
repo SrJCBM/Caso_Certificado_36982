@@ -1,0 +1,29 @@
+{% from "ui/iconos.html" import icono %}
+<!doctype html>
+{#- Pantalla de acceso a página completa: sin menú ni barra, solo la tarjeta. -#}
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>{% block titulo %}Entrar{% endblock %} · Titulación ESPE</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='ui/app.css') }}">
+</head>
+<body class="escena-acceso">
+<main class="escena">
+  {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% for categoria, mensaje in mensajes %}
+    <p class="aviso-flash {{ 'error' if categoria == 'error' else '' }}" role="{{ 'alert' if categoria == 'error' else 'status' }}">{{ icono('alerta' if categoria == 'error' else 'info') }}<span>{{ mensaje }}</span></p>
+    {% endfor %}
+  {% endwith %}
+  {% block contenido %}{% endblock %}
+  <nav class="escena-pie" aria-label="Enlaces públicos">
+    {% block pie %}
+    <a href="{{ url_for('home.index') }}">{{ icono('inicio') }}<span>Volver al inicio</span></a>
+    <a href="{{ url_for('consulta.verificar') }}">{{ icono('verificar') }}<span>Verificar un documento sin cuenta</span></a>
+    {% endblock %}
+  </nav>
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

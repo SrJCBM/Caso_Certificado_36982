@@ -1,28 +1,58 @@
-{% extends "consulta/base.html" %}
+{% extends "ui/acceso.html" %}
+{% from "ui/iconos.html" import icono %}
 {% set nombre = "Recuperar el acceso" if recuperar else "Segundo factor" %}
 {% block titulo %}{{ nombre }}{% endblock %}
 {% block contenido %}
-<h1>{{ nombre }}</h1>
-{% if recuperar %}
-<p>Usa uno de los códigos que guardaste al vincular Authenticator. El teléfono anterior y los demás códigos dejarán de servir.</p>
-{% else %}
-<p>Escribe el código actual de Google Authenticator. Cada código sirve una sola vez.</p>
-{% endif %}
-{% if error %}<p class="resultado error" role="alert">{{ error }}</p>{% endif %}
-<form method="post">
-  <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
-  {% if recuperar %}
-  <label for="codigo">Código de recuperación</label>
-  <input id="codigo" name="codigo" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+<div class="acceso-split acceso-grande">
+  <section class="acceso-panel">
+    <a class="acceso-marca" href="{{ url_for('home.index') }}">
+      <span class="marca-icono">{{ icono('birrete') }}</span>
+      <span><strong>Titulación ESPE</strong><small>Trámite en línea</small></span>
+    </a>
+    <h1>{{ nombre }}</h1>
+    {% if recuperar %}
+    <p>Usa uno de los códigos que guardaste al vincular Authenticator.</p>
+    <ul class="puntos">
+      <li><span class="punto">{{ icono('llave') }}</span><span><strong>Un solo uso</strong><small>Cada código de recuperación sirve una sola vez.</small></span></li>
+      <li><span class="punto">{{ icono('candado') }}</span><span><strong>Teléfono anterior desvinculado</strong><small>El teléfono anterior y los demás códigos dejarán de servir.</small></span></li>
+      <li><span class="punto">{{ icono('escudo') }}</span><span><strong>Nuevo vínculo</strong><small>Después vincularás tu teléfono nuevo.</small></span></li>
+    </ul>
+    {% else %}
+    <p>Tu contraseña fue correcta. Falta confirmar que eres tú.</p>
+    <ul class="puntos">
+      <li><span class="punto">{{ icono('reloj') }}</span><span><strong>Cambia cada 30 segundos</strong><small>Escribe el código que se ve ahora en tu teléfono.</small></span></li>
+      <li><span class="punto">{{ icono('llave') }}</span><span><strong>Un solo uso</strong><small>Cada código sirve una sola vez.</small></span></li>
+      <li><span class="punto">{{ icono('escudo') }}</span><span><strong>Solo tú lo conoces</strong><small>Nadie de la universidad te pedirá este código.</small></span></li>
+    </ul>
+    {% endif %}
+  </section>
+  <section class="acceso-form">
+    <h2>{{ 'Código de recuperación' if recuperar else 'Código de Authenticator' }}</h2>
+    <p class="nota">{% if recuperar %}Escríbelo tal como lo guardaste.{% else %}Escribe el código actual de Google Authenticator.{% endif %}</p>
+    {% if error %}<p class="resultado error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
+      {% if recuperar %}
+      <label for="codigo">Código de recuperación</label>
+      <input id="codigo" name="codigo" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" required autofocus>
+      {% else %}
+      <label for="codigo">Código de Authenticator</label>
+      <input id="codigo" name="codigo" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus>
+      {% endif %}
+      <button type="submit" class="boton-ancho">{{ icono('check') }}<span>Confirmar</span></button>
+    </form>
+    {% if not recuperar %}<p class="enlaces-pie"><a href="{{ url_for('acceso.recuperar') }}">Perdí mi teléfono</a></p>{% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block pie %}
+  {% if g.acceso_sesion and g.acceso_sesion['nivel'] == 'completa' %}
+  <a href="{{ url_for('acceso.cuenta') }}">{{ icono('volver') }}<span>Volver a mi cuenta</span></a>
   {% else %}
-  <label for="codigo">Código de Authenticator</label>
-  <input id="codigo" name="codigo" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+  <form method="post" action="{{ url_for('acceso.salir') }}">
+    <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
+    <button type="submit" class="enlace-boton">{{ icono('salir') }}<span>Cancelar y salir</span></button>
+  </form>
+  <a href="{{ url_for('consulta.verificar') }}">{{ icono('verificar') }}<span>Verificar un documento sin cuenta</span></a>
   {% endif %}
-  <button type="submit">Confirmar</button>
-</form>
-{% if not recuperar %}<p><a href="{{ url_for('acceso.recuperar') }}">Perdí mi teléfono</a></p>{% endif %}
-<form method="post" action="{{ url_for('acceso.salir') }}">
-  <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
-  <button type="submit">Salir</button>
-</form>
 {% endblock %}
