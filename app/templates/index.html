@@ -1,19 +1,71 @@
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Prototipo de titulación ESPE</title>
-</head>
-<body>
-  <main>
-    <h1>Prototipo de titulación ESPE</h1>
-    <p>Base de desarrollo del caso 36982. Usar únicamente datos ficticios.</p>
-    <p><a href="{{ url_for('home.health') }}">Comprobar la conexión a la base local</a></p>
-    <p><a href="{{ url_for('acceso.entrar') }}">Entrar con una cuenta de prueba</a></p>
-    <p><a href="{{ url_for('consulta.verificar') }}">Verificar un documento por su código QR</a></p>
-    <p><a href="{{ url_for('expedientes.bandeja') }}">Bandeja de expedientes del personal</a></p>
-    <p><a href="{{ url_for('emision.panel') }}">Emisión, registro SNIESE y retiro en Matriz</a></p>
-  </main>
-</body>
-</html>
+{% extends "layout.html" %}
+{% from "ui/iconos.html" import icono %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<section class="heroe">
+  <span class="kicker">Caso 36982 · trámite de titulación</span>
+  {% if ui_usuario %}
+  <h1>Hola, {{ ui_usuario.nombre }}</h1>
+  <p>{% if ui_usuario.graduado %}Sigue tu trámite, comparte la verificación de tus documentos y prepara el retiro del título sin viajar.{% else %}Tienes la sesión abierta como {{ ui_usuario.rol_nombre }}. Tus pendientes aparecen primero.{% endif %}</p>
+  {% else %}
+  <h1>Certificación universitaria con consulta en línea</h1>
+  <p>Consulta el avance del trámite, verifica constancias y títulos por QR y firma cada etapa con evidencia íntegra.</p>
+  {% endif %}
+  <div class="acciones">
+    {% if not ui_usuario %}
+    <a class="boton" href="{{ url_for('acceso.entrar') }}">{{ icono('entrar') }}<span>Entrar con una cuenta de prueba</span></a>
+    {% elif ui_usuario.graduado %}
+    <a class="boton" href="{{ url_for('consulta.mis_documentos') }}">{{ icono('documentos') }}<span>Mis documentos</span></a>
+    {% elif pendientes %}
+    <a class="boton" href="{{ url_for('expedientes.bandeja') }}">{{ icono('expedientes') }}<span>Abrir mi bandeja</span></a>
+    {% endif %}
+    <a class="boton secundario" href="{{ url_for('consulta.verificar') }}">{{ icono('verificar') }}<span>Verificar un documento</span></a>
+  </div>
+</section>
+
+<div class="rejilla" id="modulos">
+  {% if pendientes %}
+  <section class="tarjeta col-12">
+    <div class="tarjeta-titulo"><h2><span class="chip-icono lavanda">{{ icono('expedientes') }}</span>Tus expedientes</h2>
+      <a class="enlace-flecha" href="{{ url_for('expedientes.bandeja') }}">Ver bandeja {{ icono('flecha') }}</a></div>
+    <div class="tabla"><table>
+      <thead><tr><th scope="col">Expediente</th><th scope="col">Titular</th><th scope="col">Estado</th><th scope="col">Siguiente acción</th></tr></thead>
+      <tbody>
+      {% for fila in pendientes %}
+        <tr class="{{ 'pendiente' if fila.pendiente_para_mi }}">
+          <td><a href="{{ url_for('expedientes.detalle', expediente_id=fila.id) }}">{{ fila.id }}</a></td>
+          <td>{{ fila.alumno_ref }}</td>
+          <td><span class="estado estado-{{ fila.estado }}">{{ fila.etiqueta }}</span></td>
+          <td>{% if fila.pendiente_para_mi %}<strong>Tú</strong>{% else %}{{ fila.responsable or "—" }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  {% endif %}
+
+  {#- Módulos: con sesión, solo los del rol (los mismos del menú); sin sesión, la presentación del sistema. -#}
+  {% set modulos = {
+    'consulta.mis_documentos': ('Mis documentos', 'Tus constancias y títulos con su QR estable. Comparte un cotejo temporal de un solo uso.', 'Ver mis documentos'),
+    'emision.retiro_titular': ('Retiro del título', 'Disponibilidad en Matriz y autorización a otra persona, sin subir copias de cédulas.', 'Preparar el retiro'),
+    'expedientes.bandeja': ('Bandeja de expedientes', 'Informe de Carrera, conformación, revisión de Registro y constancia UREG con versiones firmadas.', 'Ir a expedientes'),
+    'emision.panel': ('Emisión, SNIESE y retiro', 'Acta con tres firmas, resolución, lote SNIESE conciliado, legalización y entrega única en Matriz.', 'Gestionar emisión'),
+    'consulta.verificar': ('Verificar por QR', 'Estado mínimo de constancias y títulos, sin datos personales. Cotejo temporal de un solo uso.', 'Abrir verificador'),
+  } %}
+  {% if ui_usuario %}
+    {% set destinos = ui_menu | map(attribute='endpoint') | select('in', modulos) | list %}
+  {% else %}
+    {% set destinos = ['expedientes.bandeja', 'emision.panel', 'consulta.verificar'] %}
+  {% endif %}
+  {% for destino in destinos %}
+  {% set m = modulos[destino] %}
+  <a class="tarjeta modulo col-4" href="{{ url_for(destino) }}">
+    <span class="chip-icono {{ loop.cycle('', 'cielo', 'lavanda') }}">{{ icono({'consulta.mis_documentos': 'documentos', 'emision.retiro_titular': 'retiro', 'expedientes.bandeja': 'expedientes', 'emision.panel': 'emision', 'consulta.verificar': 'verificar'}[destino]) }}</span>
+    <h2>{{ m[0] }}</h2>
+    <p>{{ m[1] }}</p>
+    <span class="enlace-flecha">{{ m[2] }} {{ icono('flecha') }}</span>
+  </a>
+  {% endfor %}
+</div>
+<p class="nota"><a href="{{ url_for('home.health') }}">Comprobar la conexión a la base local</a></p>
+{% endblock %}
