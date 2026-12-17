@@ -1,20 +1,56 @@
 {% extends "consulta/base.html" %}
+{% from "ui/iconos.html" import icono %}
 {% block titulo %}Mi cuenta{% endblock %}
 {% block contenido %}
-<h1>Mi cuenta</h1>
-<dl>
-  <dt>Usuario</dt><dd>{{ usuario.usuario }}</dd>
-  <dt>Rol</dt><dd>{{ rol }}</dd>
-  <dt>Authenticator</dt><dd>{{ "Vinculado" if usuario.totp_activo else "Sin vincular" }}</dd>
-</dl>
-{% if es_graduado %}<p><a href="{{ url_for('consulta.mis_documentos') }}">Mis documentos</a></p>{% endif %}
-{% if usuario.totp_activo %}
-<p><a href="{{ url_for('acceso.recuperar') }}">Cambiar de teléfono con un código de recuperación</a></p>
-{% else %}
-<p><a href="{{ url_for('acceso.authenticator') }}">Vincular Authenticator</a></p>
-{% endif %}
-<form method="post" action="{{ url_for('acceso.salir') }}">
-  <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
-  <button type="submit">Salir</button>
-</form>
+{% set accesos = {
+  'consulta.mis_documentos': 'Tus constancias y títulos, con su QR de verificación.',
+  'emision.retiro_titular': 'Disponibilidad del título y autorización a un tercero.',
+  'expedientes.bandeja': 'Expedientes asignados y lo que espera tu firma.',
+  'emision.panel': 'Acta, resolución, SNIESE, legalización y retiro.',
+  'consulta.verificar': 'Estado público de un documento por su código o QR.',
+} %}
+<div class="encabezado">
+  <div>
+    <span class="kicker">Mi cuenta</span>
+    <h1>Hola, {{ usuario.usuario }}</h1>
+    <p>Tu perfil, la seguridad de acceso y los atajos de tu rol.</p>
+  </div>
+</div>
+
+<div class="rejilla">
+  <div class="col-5 pila">
+    <section class="tarjeta perfil">
+      <span class="avatar avatar-grande" aria-hidden="true">{{ ui_usuario.iniciales if ui_usuario else '?' }}</span>
+      <dl>
+        <dt>Usuario</dt><dd>{{ usuario.usuario }}</dd>
+        <dt>Rol</dt><dd>{{ rol }}</dd>
+        <dt>Authenticator</dt><dd>{% if usuario.totp_activo %}<span class="pill ok">Vinculado</span>{% else %}<span class="pill warn">Sin vincular</span>{% endif %}</dd>
+      </dl>
+    </section>
+
+    <section class="{{ 'tarjeta' if usuario.totp_activo else 'accion' }}">
+      <h2>{{ icono('llave') }}Seguridad de acceso</h2>
+      {% if usuario.totp_activo %}
+      <p class="nota">Cada ingreso se confirma con el código de Google Authenticator. Si cambias o pierdes el teléfono, usa uno de tus códigos de recuperación.</p>
+      <a class="boton secundario" href="{{ url_for('acceso.recuperar') }}">{{ icono('candado') }}<span>Cambiar de teléfono con un código de recuperación</span></a>
+      {% else %}
+      <p class="nota">Vincula Google Authenticator para confirmar tus ingresos y poder compartir la verificación de tus documentos.</p>
+      <a class="boton" href="{{ url_for('acceso.authenticator') }}">{{ icono('llave') }}<span>Vincular Authenticator</span></a>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="tarjeta col-7">
+    <div class="tarjeta-titulo"><h2><span class="chip-icono lavanda">{{ icono('chispa') }}</span>Accesos rápidos</h2></div>
+    <div class="atajos">
+      {% for item in ui_menu if item.endpoint in accesos %}
+      <a class="atajo" href="{{ url_for(item.endpoint) }}">
+        <span class="chip-icono {{ loop.cycle('', 'cielo', 'lavanda') }}">{{ icono(item.icono) }}</span>
+        <span><strong>{{ item.texto }}</strong><small>{{ accesos[item.endpoint] }}</small></span>
+        {{ icono('flecha', 'atajo-flecha') }}
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+</div>
 {% endblock %}

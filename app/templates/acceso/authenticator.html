@@ -1,19 +1,38 @@
 {% extends "consulta/base.html" %}
+{% from "ui/iconos.html" import icono %}
 {% block titulo %}Vincular Authenticator{% endblock %}
 {% block contenido %}
-<h1>Vincular Authenticator</h1>
-{% if error %}<p class="resultado error" role="alert">{{ error }}</p>{% endif %}
-<ol>
-  <li>Abre Google Authenticator y escanea este QR. No lo compartas ni le tomes capturas.</li>
-  <li>Escribe el código de seis dígitos que aparece en el teléfono.</li>
-</ol>
-<figure class="qr-grande" role="img" aria-label="QR privado para vincular Authenticator">{{ qr }}</figure>
-<details><summary>No puedo escanear el QR</summary><p>Clave para ingresar a mano: <code>{{ secreto }}</code></p></details>
-<form method="post">
-  <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
-  <label for="codigo">Código de Authenticator</label>
-  <input id="codigo" name="codigo" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
-  <button type="submit">Vincular</button>
-</form>
-<p class="nota">Si recargas la página se genera un QR distinto y el anterior deja de servir.</p>
+<div class="encabezado">
+  <div>
+    <span class="kicker">Seguridad de acceso</span>
+    <h1>Vincular Authenticator</h1>
+    <p>Un paso, una vez: después cada ingreso se confirma con el código de tu teléfono.</p>
+  </div>
+</div>
+
+<div class="rejilla">
+  <section class="tarjeta col-5 centrado">
+    <figure class="qr-grande" role="img" aria-label="QR privado para vincular Authenticator">{{ qr }}</figure>
+    <details class="ancho">
+      <summary>No puedo escanear el QR</summary>
+      <p>Clave para ingresar a mano: <code>{{ secreto }}</code></p>
+    </details>
+  </section>
+
+  <section class="accion col-7">
+    <h2>{{ icono('llave') }}Dos pasos</h2>
+    <ol class="pasos-lista">
+      <li><strong>Abre Google Authenticator</strong> y escanea este QR. No lo compartas ni le tomes capturas.</li>
+      <li><strong>Escribe el código</strong> de seis dígitos que aparece en el teléfono.</li>
+    </ol>
+    {% if error %}<p class="resultado error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
+      <label for="codigo">Código de Authenticator</label>
+      <input id="codigo" name="codigo" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus>
+      <button type="submit">{{ icono('check') }}<span>Vincular</span></button>
+    </form>
+    <p class="nota">{{ icono('info') }} Si recargas la página se genera un QR distinto y el anterior deja de servir.</p>
+  </section>
+</div>
 {% endblock %}
