@@ -1,19 +1,35 @@
 {% extends "consulta/base.html" %}
+{% from "ui/iconos.html" import icono %}
 {% block titulo %}QR temporal de cotejo{% endblock %}
 {% block contenido %}
-<h1>QR temporal de cotejo</h1>
-<figure class="qr-grande">
-  {{ qr }}
-  <figcaption>Vence {{ permiso.expira_epoch | hora_local }}. Sirve para una sola consulta.</figcaption>
-</figure>
-<p>Muestre este QR a quien necesita verificar el documento. La persona ingresará los datos que usted le entregó. El QR no contiene su nombre, cédula ni el documento.</p>
-<details>
-  <summary>Enlace para pruebas en otro perfil del navegador</summary>
-  <p><code class="enlace">{{ enlace }}</code></p>
-</details>
-<form method="post" action="{{ url_for('consulta.revocar', permiso_id=permiso.id) }}" class="en-linea">
-  <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
-  <button type="submit">Anular esta consulta</button>
-</form>
-<p><a href="{{ url_for('consulta.mis_documentos') }}">Volver a mis documentos</a></p>
+<div class="encabezado">
+  <div>
+    <a class="enlace-flecha" href="{{ url_for('consulta.mis_documentos') }}">{{ icono('volver') }}Volver a mis documentos</a>
+    <h1>QR temporal de cotejo</h1>
+  </div>
+</div>
+
+<div class="rejilla">
+  <section class="accion col-5 centrado">
+    <figure class="qr-grande">
+      {{ qr }}
+      <figcaption>Vence {{ permiso.expira_epoch | hora_local }}. Sirve para una sola consulta.</figcaption>
+    </figure>
+  </section>
+
+  <div class="col-7 pila">
+    <section class="tarjeta">
+      <h2>{{ icono('compartir') }}Muestra este QR</h2>
+      <p>La persona que lo escanee ingresará los datos que tú le entregaste y verá si coinciden con tu documento. El QR no contiene tu nombre, tu cédula ni el documento.</p>
+      <form method="post" action="{{ url_for('consulta.revocar', permiso_id=permiso.id) }}">
+        <input type="hidden" name="csrf" value="{{ consulta_csrf() }}">
+        <button type="submit" class="peligro">{{ icono('cerrar') }}<span>Anular esta consulta</span></button>
+      </form>
+    </section>
+    <details>
+      <summary>Enlace para pruebas en otro perfil del navegador</summary>
+      <p><code class="enlace">{{ enlace }}</code></p>
+    </details>
+  </div>
+</div>
 {% endblock %}
