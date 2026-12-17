@@ -1,0 +1,32 @@
+{# Íconos de trazo en SVG en línea: no dependen de fuentes externas y respetan la CSP. #}
+{% macro icono(nombre, clase="") -%}
+<svg class="icono {{ clase }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- if nombre == "inicio" -%}<path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5v-6h4v6"/>
+{%- elif nombre == "expedientes" -%}<path d="M3.5 13.5 6 5h12l2.5 8.5V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M3.5 13.5h5l1.5 2.5h4l1.5-2.5h5"/>
+{%- elif nombre == "emision" -%}<circle cx="12" cy="9" r="5.5"/><path d="m8.8 13.6-1.3 6.9 4.5-2.4 4.5 2.4-1.3-6.9"/>
+{%- elif nombre == "documentos" -%}<path d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3.5V8h4.5"/><path d="M8.5 13h7M8.5 16.5h4.5"/>
+{%- elif nombre == "retiro" -%}<path d="M4 20.5V9.5l8-5.5 8 5.5v11"/><path d="M9.5 20.5v-6h5v6M2.5 20.5h19"/>
+{%- elif nombre == "verificar" -%}<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18.5 18.5h2v2h-2zM18.5 14h2M14 19.5v1"/>
+{%- elif nombre == "cuenta" -%}<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>
+{%- elif nombre == "entrar" -%}<path d="M14.5 4h4A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-4"/><path d="m10.5 8 4 4-4 4"/><path d="M4 12h10.5"/>
+{%- elif nombre == "salir" -%}<path d="M9.5 4h-4A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20h4"/><path d="m15 8 4 4-4 4"/><path d="M19 12H9"/>
+{%- elif nombre == "check" -%}<path d="m5 12.5 4.5 4.5L19 7.5"/>
+{%- elif nombre == "reloj" -%}<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
+{%- elif nombre == "alerta" -%}<path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17.2v.1"/>
+{%- elif nombre == "flecha" -%}<path d="M5 12h14M13 6l6 6-6 6"/>
+{%- elif nombre == "volver" -%}<path d="M19 12H5M11 6l-6 6 6 6"/>
+{%- elif nombre == "firma" -%}<path d="M4 20h4L19.3 8.7a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/>
+{%- elif nombre == "escudo" -%}<path d="M12 3.5 5 6.3v5.2c0 4.3 3 7.9 7 9 4-1.1 7-4.7 7-9V6.3z"/><path d="m9 12 2.2 2.2L15.5 10"/>
+{%- elif nombre == "llave" -%}<circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5M13.5 9.5l2 2"/>
+{%- elif nombre == "candado" -%}<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5v-3a4 4 0 0 1 8 0v3"/>
+{%- elif nombre == "info" -%}<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.1"/>
+{%- elif nombre == "cerrar" -%}<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>
+{%- elif nombre == "lote" -%}<path d="M3.5 7.5 12 3.5l8.5 4L12 11.5z"/><path d="m3.5 12 8.5 4 8.5-4"/><path d="m3.5 16.5 8.5 4 8.5-4"/>
+{%- elif nombre == "historial" -%}<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 4v4h4"/><path d="M12 8v4.5l3 1.5"/>
+{%- elif nombre == "clip" -%}<path d="m20 11.5-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/>
+{%- elif nombre == "compartir" -%}<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4M8.2 13.2l7.6 4"/>
+{%- elif nombre == "birrete" -%}<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.3c0 1.6 2.5 3.2 5.5 3.2s5.5-1.6 5.5-3.2V11"/><path d="M21.5 9v5"/>
+{%- elif nombre == "chispa" -%}<path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4M6 6l2.6 2.6M15.4 15.4 18 18M6 18l2.6-2.6M15.4 8.6 18 6"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}

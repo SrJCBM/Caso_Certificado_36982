@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40">
+  <!-- Trama tipo guilloché (papel de seguridad de los títulos). Muy tenue: solo da textura al menú. -->
+  <g fill="none" stroke="#bfd3ca" stroke-width=".8" stroke-linecap="round">
+    <path d="M0 20 C20 6 40 6 60 20 S100 34 120 20"/>
+    <path d="M0 20 C20 34 40 34 60 20 S100 6 120 20"/>
+    <path d="M0 0 C20 -8 40 -8 60 0 S100 8 120 0" opacity=".6"/>
+    <path d="M0 40 C20 32 40 32 60 40 S100 48 120 40" opacity=".6"/>
+  </g>
+</svg>

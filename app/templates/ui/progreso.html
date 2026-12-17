@@ -1,0 +1,16 @@
+{% from "ui/iconos.html" import icono %}
+<nav class="progreso" aria-label="Avance del trámite {{ ui_progreso.expediente_id }}">
+  <div class="progreso-resumen">
+    <span class="kicker">Trámite {{ ui_progreso.expediente_id }}</span>
+    <strong>{% if ui_progreso.completo %}Completado{% else %}{{ ui_progreso.hechas }} de {{ ui_progreso.total }} etapas{% endif %}</strong>
+    <span class="medidor" aria-hidden="true"><span class="medidor-relleno avance-{{ ui_progreso.hechas }}"></span></span>
+  </div>
+  <ol class="pasos">
+    {% for etapa in ui_progreso.etapas %}
+    <li class="paso {{ etapa.estado }}"{% if etapa.estado in ('actual', 'alerta') %} aria-current="step"{% endif %}>
+      <span class="paso-marca">{% if etapa.estado == 'hecho' %}{{ icono('check') }}{% elif etapa.estado == 'alerta' %}!{% else %}{{ loop.index }}{% endif %}</span>
+      <span class="paso-texto"><b>{{ etapa.titulo }}</b><small>{{ etapa.detalle }}</small></span>
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
